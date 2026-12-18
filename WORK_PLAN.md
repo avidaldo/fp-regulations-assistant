@@ -32,7 +32,8 @@ Why not let the model answer the student directly? Asked about the regulations, 
 
 ### You start from
 
-- The table of articles and the inbox, both given with the code that prepares them ([Getting started](README.md#getting-started)). `load_inbox()`, in `regassist/inbox.py`, returns the messages cleaned, with the text a model should read in the column `text`; [`00_cleaning_the_inbox.ipynb`](00_cleaning_the_inbox.ipynb) explains what the cleaning changes and why.
+- The table of articles and the inbox, both given with the code that prepares them ([Getting started](README.md#getting-started)). `load_articles()`, in `regassist/corpus/articles.py`, returns the table that the build command saved. `load_inbox()`, in `regassist/inbox.py`, returns the messages cleaned, with the text a model should read in the column `text`; [`00_cleaning_the_inbox.ipynb`](00_cleaning_the_inbox.ipynb) explains what the cleaning changes and why.
+- This step uses what that code returns, not how it works inside. A row of the table is one wording of one article: its norm (`norm`), its heading and number (`heading`, `number`), its title and text (`title`, `text`), the BOE's notes (`notes`), the dates between which it applies (`valid_from`, `valid_to`), whether it is in force (`in_force`, with the reason in `status`), and its page on the BOE (`url`). How the table is built, in [`docs/building_the_table.ipynb`](docs/building_the_table.ipynb), is optional reading, for when a row looks wrong.
 - The categories of messages, in [`triage/`](triage/README.md): eight, each with a description, and rules for the messages that could go in two.
 - The README's [constraints](README.md#constraints): everything runs with a local model, with a hosted one and with a mock model.
 

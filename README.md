@@ -8,15 +8,20 @@ This repository builds, step by step, an assistant for a teacher who receives st
 
 1. Fork this repository and clone your fork.
 2. Install the dependencies in `requirements.txt` (`pip install -r requirements.txt`, or uv or conda), and add the ones your own code uses.
-3. Build the table of articles, `data/articles.parquet`, from the root of the repository:
+3. Build the table of articles. The assistant answers from a table with one row per wording of each article, and given code builds it from the BOE's open-data API: it downloads the two state norms, splits them into articles, and decides which wording of each is in force today. Run it once, from the root of the repository (`regassist`, short for *regulations assistant*, is the project's Python package):
 
    ```bash
    python -m regassist.corpus.build
    ```
 
-   It downloads the two state norms from the BOE's open-data API, one row per wording of each article, and prints how many rows it built and how many are in force. `data/` is not versioned: each clone builds its own. The code's tests run without the network: `pytest`.
-4. Read the two given notebooks: [`00_building_the_table.ipynb`](00_building_the_table.ipynb), how the table is built from the API's answers, and why; and [`00_cleaning_the_inbox.ipynb`](00_cleaning_the_inbox.ipynb), the inbox's problems, how `regassist/inbox.py` handles each, and the categories of messages.
+   It saves the table in `data/articles.parquet`, which code then reads with `load_articles()`, without the network, and prints how many rows it built and how many are in force. `data/` is not versioned: each clone builds its own, and a table built on another day may put other wordings in force. The code's tests run without the network: `pytest`.
+4. Read [`00_cleaning_the_inbox.ipynb`](00_cleaning_the_inbox.ipynb): the messages the assistant reads, their problems and how `load_inbox()`, in `regassist/inbox.py`, cleans them each time it is called, their languages, and the categories of messages.
 5. Continue with the steps of the [work plan](WORK_PLAN.md), which says what each step asks and when it opens.
+
+> [!NOTE]
+> **Optional reading: how the table is built.** [`docs/building_the_table.ipynb`](docs/building_the_table.ipynb) explains what the command of item 3 does and why: the BOE's API and its XML, the versions of each article, the notes that are not part of the text, and how the code decides which wording is in force on a date. It runs the same functions one step at a time, on fixed dates, and saves no table. It is data engineering rather than building with language models: the project starts from the table the command builds, and working on it doesn't require reading this.
+
+How the repository's files fit together: [`docs/architecture.md`](docs/architecture.md).
 
 ## The data
 
