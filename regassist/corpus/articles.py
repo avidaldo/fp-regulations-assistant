@@ -48,6 +48,7 @@ def parse_update_time(timestamp: str) -> datetime | None:
 
 
 def norm_status(metadata: NormMetadata) -> str:
+    """'in force', or why the whole norm no longer applies: repealed, annulled by a court, or expired."""
     if metadata.repealed:
         return "norm repealed"
     if metadata.annulled:
@@ -118,6 +119,7 @@ def build_rows(
 
 
 def to_frame(rows: list[dict]) -> pd.DataFrame:
+    """The rows as a table with the columns in COLUMNS, and dates and times as pandas types."""
     frame = pd.DataFrame(rows, columns=COLUMNS)
     for column in ["valid_from", "valid_to", "in_force_on"]:
         frame[column] = pd.to_datetime(frame[column])
@@ -140,11 +142,13 @@ def validate(table: pd.DataFrame) -> None:
 
 
 def load_articles(path: Path = ARTICLES_FILE) -> pd.DataFrame:
+    """The table that `python -m regassist.corpus.build` saved: every version of every article, validated."""
     table = pd.read_parquet(path)
     validate(table)
     return table
 
 
 def in_force_articles(table: pd.DataFrame) -> pd.DataFrame:
+    """Only the rows in force on the date the table was built: what an answer may cite as current."""
     return table[table["in_force"]].reset_index(drop=True)
 

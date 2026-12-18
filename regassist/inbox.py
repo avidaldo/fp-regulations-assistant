@@ -21,10 +21,12 @@ QUOTE_HEADER = re.compile(r"\n\s*(El|O) .{0,40}(escribió|escribiu):\s*\n.*", re
 
 
 def load_categories(path: Path = CATEGORIES_FILE) -> dict:
+    """The categories of messages in triage/categories.json, with their descriptions and rules."""
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def category_ids(path: Path = CATEGORIES_FILE) -> list[str]:
+    """The identifiers of the categories, in the file's order."""
     return [category["id"] for category in load_categories(path)["categories"]]
 
 
@@ -36,6 +38,7 @@ def parse_received_at(value: str) -> pd.Timestamp:
 
 
 def fix_mojibake(text: str) -> str:
+    """Text whose UTF-8 bytes were decoded as Latin-1, decoded again correctly; any other text, unchanged."""
     if not any(marker in text for marker in MOJIBAKE_MARKERS):
         return text
     try:
@@ -96,6 +99,7 @@ def clean_body_with_changes(body: str) -> tuple[str, list[str]]:
 
 
 def clean_body(body: str) -> str:
+    """The cleaned text of a message's body (see clean_body_with_changes)."""
     return clean_body_with_changes(body)[0]
 
 
@@ -117,6 +121,7 @@ def message_text_with_changes(subject: str, body: str) -> tuple[str, list[str]]:
 
 
 def message_text(subject: str, body: str) -> str:
+    """What a model receives for a message (see message_text_with_changes)."""
     return message_text_with_changes(subject, body)[0]
 
 

@@ -22,8 +22,9 @@ RULE_BLOCK_TYPES = {"precepto"}
 
 # Notes the BOE adds to the consolidated text: not part of the rule. They come inside <blockquote> elements,
 # with two spellings of the class, and some as ordinary paragraphs that start with an editorial formula
-# (for example, a Constitutional Court ruling that annulled part of the article). A <blockquote> can also
-# hold quoted text that an article inserts into another norm: that one is part of the article.
+# (for example, a Constitutional Court ruling that annulled part of the article), which may quote another
+# norm's wording after them. A <blockquote> can also hold quoted text that an article inserts into another
+# norm: that one is part of the article.
 NOTE_CLASSES = {"nota_pie", "nota-pie"}
 NOTE_PREFIXES = ("Téngase en cuenta", "Se declara la inconstitucionalidad", "Se declara la nulidad")
 
@@ -39,6 +40,8 @@ PROVISION_KINDS = [
 
 @dataclass(frozen=True)
 class NormMetadata:
+    """What the API says about a norm: its identity, its dates, whether it still applies, and its text's state."""
+
     norm_id: str
     title: str
     rank: str
@@ -55,6 +58,8 @@ class NormMetadata:
 
 @dataclass(frozen=True)
 class BlockVersion:
+    """One wording of a rule block: its text, the BOE's notes kept apart, and the norm and date it comes from."""
+
     norm_id: str
     block_id: str
     block_type: str
@@ -87,13 +92,24 @@ def parse_metadata(answer: dict) -> NormMetadata:
     )
 
 
+def make_client() -> httpx.Client:
+    """The HTTP client for every download: it waits up to 60 seconds for an answer, and follows redirects.
+
+    One client serves every request, so that connections to the same site are reused; open it with
+    `with make_client() as client:`, which closes it at the end, and pass it to the functions that download.
+    """
+    return httpx.Client(timeout=60, follow_redirects=True)
+
+
 def fetch_metadata(norm_id: str, client: httpx.Client) -> NormMetadata:
+    """The norm's metadata, fresh from the API."""
     response = client.get(f"{API_ROOT}/{norm_id}/metadatos", headers={"Accept": "application/json"})
     response.raise_for_status()
     return parse_metadata(response.json())
 
 
 def fetch_text_xml(norm_id: str, client: httpx.Client) -> str:
+    """The norm's consolidated text, as the API's XML."""
     response = client.get(f"{API_ROOT}/{norm_id}/texto", headers={"Accept": "application/xml"})
     response.raise_for_status()
     return response.text
@@ -124,6 +140,7 @@ def clean_text(text: str) -> str:
 
 
 def element_text(element: ET.Element) -> str:
+    """The text of an element and of everything inside it, cleaned."""
     return clean_text("".join(element.itertext()))
 
 
@@ -168,12 +185,21 @@ def is_note(paragraph: ET.Element, inside_quote: bool) -> bool:
 
 
 def split_notes(version: ET.Element) -> tuple[list[ET.Element], list[str]]:
-    """The paragraphs of the rule, in order, and the texts of the BOE's notes."""
+    """The paragraphs of the rule, in order, and the texts of the BOE's notes.
+
+    A <blockquote> that opens with a note is a note to the end: what follows the note quotes the wording it refers to,
+    such as another norm's wording of the same paragraph. In any other <blockquote>, the notes go to the notes and the
+    rest is text that the rule inserts into another norm, which is part of the rule.
+    """
     body: list[ET.Element] = []
     notes: list[str] = []
     for element in version:
         if element.tag == "blockquote":
-            for paragraph in element.iter("p"):
+            paragraphs = list(element.iter("p"))
+            if paragraphs and is_note(paragraphs[0], True):
+                notes.extend(text for paragraph in paragraphs if (text := element_text(paragraph)))
+                continue
+            for paragraph in paragraphs:
                 (notes.append(element_text(paragraph)) if is_note(paragraph, True) else body.append(paragraph))
         elif element.tag in {"p", "table"}:
             (notes.append(element_text(element)) if is_note(element, False) else body.append(element))
@@ -181,6 +207,7 @@ def split_notes(version: ET.Element) -> tuple[list[ET.Element], list[str]]:
 
 
 def provision_kind(heading: str) -> str:
+    """'Artículo 125' -> 'article'; 'Disposición final primera' -> 'final provision'; any other -> 'other'."""
     for prefix, kind in PROVISION_KINDS:
         if heading.startswith(prefix):
             return kind

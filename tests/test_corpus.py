@@ -1,5 +1,6 @@
 import copy
 import json
+import xml.etree.ElementTree as ET
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -8,7 +9,8 @@ import pandas as pd
 import pytest
 
 from regassist.corpus.articles import build_rows, norm_status, parse_update_time, to_frame, validate
-from regassist.corpus.boe import download_norm, parse_metadata, parse_versions, split_heading
+from regassist.corpus.boe import (download_norm, element_text, parse_metadata, parse_versions, split_heading,
+                                  split_notes)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SAMPLE = (FIXTURES / "boe_sample.xml").read_text(encoding="utf-8")
@@ -50,6 +52,21 @@ def test_the_boe_notes_are_metadata_not_text():
 def test_quoted_text_an_article_inserts_in_another_norm_is_kept():
     table = sample_table()
     assert "«Artículo 7. Texto insertado" in table[table["block_id"] == "da"].iloc[0]["text"]
+
+
+def test_the_wording_a_note_quotes_is_part_of_the_note():
+    # Two norms rewrote paragraph 1: the BOE keeps one wording in the text and quotes the other inside a note.
+    version = ET.fromstring(
+        '<version><p class="articulo">Disposición adicional séptima. Ratio.</p>'
+        '<p class="parrafo">1. Las administraciones reducirán la ratio.</p>'
+        '<blockquote><p class="parrafo">Téngase en cuenta que el Real Decreto 3/2099 también lo modifica:</p>'
+        '<p class="parrafo">"1. Las administraciones garantizarán la ratio."</p><p class="parrafo"></p></blockquote>'
+        '<p class="parrafo">2. Los desdobles.</p></version>')
+    body, notes = split_notes(version)
+    assert [element_text(paragraph) for paragraph in body] == [
+        "Disposición adicional séptima. Ratio.", "1. Las administraciones reducirán la ratio.", "2. Los desdobles."]
+    assert notes == ["Téngase en cuenta que el Real Decreto 3/2099 también lo modifica:",
+                     '"1. Las administraciones garantizarán la ratio."']
 
 
 def test_only_the_version_that_applies_on_the_date_is_in_force():

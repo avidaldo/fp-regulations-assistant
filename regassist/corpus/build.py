@@ -1,4 +1,8 @@
-"""Build the table of articles from the norms listed in norms.toml.
+"""Build the table of articles from the norms listed in norms.toml, and save it in data/articles.parquet.
+
+Each norm is downloaded (extract) and split into one row per wording of each article, with the dates between which
+the wording applies (transform); the rows of every norm are checked and saved as one table (load). The table is
+built for one date, today unless --today gives another, because which wording is in force depends on it.
 
     python -m regassist.corpus.build              # every norm in norms.toml
     python -m regassist.corpus.build --step v0.0  # only the norms that join the corpus up to v0.0
@@ -16,8 +20,12 @@ from regassist.corpus.articles import (ARTICLES_FILE, RAW_DIR, build_rows, load_
 
 
 def consolidated_rows(norm: dict, client: httpx.Client, today: date) -> list[dict]:
+    """The rows of a norm that the BOE's consolidated API serves, each with its status on `today`."""
+    # Extract: the metadata, always fresh, and the XML, downloaded again only when the BOE has updated it
     metadata, xml_path = boe.download_norm(norm["id"], RAW_DIR, client)
+    # Transform: one record per wording of each article or provision...
     versions = boe.parse_versions(xml_path.read_text(encoding="utf-8"), norm["id"])
+    # ...and one row per record, with the dates between which it applies and its status on `today`
     return build_rows(
         versions, norm["name"], norm_status(metadata) == "in force", norm_status(metadata),
         url_for_block=lambda block_id: f"https://www.boe.es/buscar/act.php?id={norm['id']}#{block_id}",
@@ -27,28 +35,34 @@ def consolidated_rows(norm: dict, client: httpx.Client, today: date) -> list[dic
 
 
 def build_table(step: str | None, today: date) -> pd.DataFrame:
+    """The checked table of the norms that join the corpus up to `step` (every norm if None), decided on `today`."""
     rows: list[dict] = []
-    with httpx.Client(timeout=60, follow_redirects=True) as client:
+    with boe.make_client() as client:
         for norm in load_norm_list(step):
+            # Each source has its own format, and its own function that turns a norm into rows
             match norm["source"]:
                 case "boe-consolidated":
                     rows += consolidated_rows(norm, client, today)
                 case other:
                     raise ValueError(f"unknown source {other!r} for {norm['id']}")
     table = to_frame(rows)
-    validate(table)
+    validate(table)  # raises on the first broken guarantee, so that a bad table is never saved
     return table
 
 
 def main() -> None:
+    """The command: build the table on today's date, or on --today, and save it in data/articles.parquet."""
+    # The options: which norms, and the date on which "in force" is decided
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--step", default=None, help="only the norms that join the corpus up to this step, e.g. v0.0")
     parser.add_argument("--today", default=None, help="the date on which 'in force' is decided (YYYY-MM-DD)")
     arguments = parser.parse_args()
     today = date.fromisoformat(arguments.today) if arguments.today else date.today()
     table = build_table(arguments.step, today)
+    # Load: save the table where the rest of the code reads it; Parquet keeps dates and booleans as such, CSV wouldn't
     ARTICLES_FILE.parent.mkdir(parents=True, exist_ok=True)
     table.to_parquet(ARTICLES_FILE, index=False)
+    # Report: the rows of each norm and how many are in force, then the totals
     summary = table.groupby("norm").agg(rows=("row_id", "size"), in_force=("in_force", "sum"))
     print(summary.to_string())
     print(f"{len(table)} rows, {int(table['in_force'].sum())} in force on {today} -> {ARTICLES_FILE}")
