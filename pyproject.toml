@@ -10,6 +10,9 @@ dependencies = [
     # The table of articles
     "pandas>=3.0",
     "pyarrow>=20",
+    # The language model: one client for local and hosted servers, and its settings
+    "openai>=2",
+    "pydantic-settings>=2",
 ]
 
 
