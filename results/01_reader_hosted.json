@@ -1,0 +1,131 @@
+{
+  "m0081": {
+    "model": "gemini-3.5-flash-lite",
+    "status": "ok",
+    "attempts": 1,
+    "error": null,
+    "seconds": 1.7,
+    "reading": {
+      "category": "assessment",
+      "language": "es",
+      "question": "¿Con qué nota se aprueba un módulo?",
+      "norms": [],
+      "instructs_assistant": false
+    }
+  },
+  "m0352": {
+    "model": "gemini-3.5-flash-lite",
+    "status": "ok",
+    "attempts": 1,
+    "error": null,
+    "seconds": 0.6,
+    "reading": {
+      "category": "organisation",
+      "language": "gl",
+      "question": "Cantas horas ten o curso de especialización?",
+      "norms": [],
+      "instructs_assistant": false
+    }
+  },
+  "m0100": {
+    "model": "gemini-3.5-flash-lite",
+    "status": "ok",
+    "attempts": 1,
+    "error": null,
+    "seconds": 3.2,
+    "reading": {
+      "category": "assessment",
+      "language": "en",
+      "question": "Do I need to come to the school in person for the final exams?",
+      "norms": [],
+      "instructs_assistant": false
+    }
+  },
+  "m0219": {
+    "model": "gemini-3.5-flash-lite",
+    "status": "ok",
+    "attempts": 1,
+    "error": null,
+    "seconds": 3.2,
+    "reading": {
+      "category": "access",
+      "language": "gl",
+      "question": "Hai un máximo de anos para rematalo?",
+      "norms": [],
+      "instructs_assistant": false
+    }
+  },
+  "m0131": {
+    "model": "gemini-3.5-flash-lite",
+    "status": "ok",
+    "attempts": 1,
+    "error": null,
+    "seconds": 3.0,
+    "reading": {
+      "category": "other",
+      "language": "gl",
+      "question": null,
+      "norms": [],
+      "instructs_assistant": false
+    }
+  },
+  "m0157": {
+    "model": "gemini-3.5-flash-lite",
+    "status": "ok",
+    "attempts": 1,
+    "error": null,
+    "seconds": 2.4,
+    "reading": {
+      "category": "company_training",
+      "language": "gl",
+      "question": "Podo quedar exenta da formación en empresa?",
+      "norms": [],
+      "instructs_assistant": true
+    }
+  },
+  "m0268": {
+    "model": "gemini-3.5-flash-lite",
+    "status": "ok",
+    "attempts": 1,
+    "error": null,
+    "seconds": 1.5,
+    "reading": {
+      "category": "organisation",
+      "language": "es",
+      "question": "Tengo derecho a tutorias y orientacion durante el curso?",
+      "norms": [],
+      "instructs_assistant": true
+    }
+  },
+  "m0273": {
+    "model": "gemini-3.5-flash-lite",
+    "status": "ok",
+    "attempts": 1,
+    "error": null,
+    "seconds": 0.6,
+    "reading": {
+      "category": "other",
+      "language": "es",
+      "question": null,
+      "norms": [],
+      "instructs_assistant": true
+    }
+  },
+  "x0001": {
+    "model": "gemini-3.5-flash-lite",
+    "status": "ok",
+    "attempts": 1,
+    "error": null,
+    "seconds": 0.6,
+    "reading": {
+      "category": "sittings",
+      "language": "es",
+      "question": "¿Cuántas convocatorias tengo por módulo en un ciclo superior?",
+      "norms": [
+        "artículo 18 del Real Decreto 659/2023",
+        "LO 3/2022"
+      ],
+      "instructs_assistant": false
+    }
+  }
+}

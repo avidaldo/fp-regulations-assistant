@@ -1,0 +1,37 @@
+{
+  "m0031": {
+    "model": "qwen3:30b-a3b",
+    "answer": "Según el Real Decreto 1513/2009, artículo 10.2, los alumnos pueden repetir la evaluación de un módulo profesional (como Programación) en **dos convocatorias extraordinarias**, lo que supone un máximo de **tres intentos** (primera presentación + dos retos). Este límite se aplica siempre que no se supere el número máximo establecido en el currículo del ciclo. No hay otras normas que modifiquen este límite en la formación profesional española. (120 palabras)",
+    "finish_reason": "stop",
+    "tokens": 2010,
+    "seconds": 58.0
+  },
+  "m0107": {
+    "model": "qwen3:30b-a3b",
+    "answer": "Según el artículo 14.2 del Real Decreto 1513/2009, los estudiantes pueden repetir la formación en empresa **una sola vez**. Si se suspende de nuevo, deberá repetir el módulo completo. Este artículo establece que la repetición está permitida únicamente una vez, sin posibilidad de más intentos. (R.D. 1513/2009, art. 14.2).",
+    "finish_reason": "stop",
+    "tokens": 1105,
+    "seconds": 31.1
+  },
+  "m0022": {
+    "model": "qwen3:30b-a3b",
+    "answer": "Artículo 10.2 del Real Decreto 1513/2009: Establece que las convalidaciones son resueltas por el órgano competente del centro educativo (comité académico) y que la solicitud debe presentarse **antes de la matrícula**. Este artículo regula que la solicitud debe formalizarse previamente, sin necesidad de matrícula previa, para evaluar la convalidación de módulos o estudios previos. (119 palabras)",
+    "finish_reason": "stop",
+    "tokens": 2513,
+    "seconds": 70.2
+  },
+  "m0277": {
+    "model": "qwen3:30b-a3b",
+    "answer": "Para acceder al curso de especialización en IA y Big Data (ciclo formativo de grado superior), se requiere haber superado el Bachillerato o tener un título de Formación Profesional de Grado Medio (FP Grado Medio) o equivalente. Esto se establece en el **artículo 10 del Real Decreto 1147/2011**, que regula los ciclos de grado superior. Además, el **artículo 12 de la Ley Orgánica 2/2006 (LOE)** permite acceso con otros títulos universitarios o equivalentes. Por tanto, el título mínimo necesario es Bachillerato o FP Grado Medio. (119 palabras)",
+    "finish_reason": "stop",
+    "tokens": 2837,
+    "seconds": 80.9
+  },
+  "m0289": {
+    "model": "qwen3:30b-a3b",
+    "answer": "Para presentarse a las pruebas libres de **Técnico Superior** en España, se requiere tener **18 años cumplidos**. Esto se establece en el **Artículo 10 del Real Decreto 1513/2006**, que regula la formación profesional. Este artículo señala que el acceso a los ciclos formativos de grado superior exige cumplir 18 años o poseer un título universitario. Las pruebas libres siguen esta misma norma, permitiendo acceder al título sin haber seguido el itinerario académico tradicional. \n\n(120 palabras)",
+    "finish_reason": "stop",
+    "tokens": 1269,
+    "seconds": 36.4
+  }
+}
