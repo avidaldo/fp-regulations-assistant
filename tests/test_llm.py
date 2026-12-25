@@ -8,7 +8,8 @@ import openai
 import pytest
 from pydantic import ValidationError
 
-from regassist.llm import MockModel, ModelUnavailable, OpenAICompatibleModel, make_model
+from regassist.llm import (MockModel, ModelMisconfigured, ModelUnavailable, OpenAICompatibleModel, RequestRejected,
+                           make_model)
 from regassist.settings import Settings
 
 MESSAGES = [{"role": "user", "content": "hola"}]
@@ -96,9 +97,30 @@ def test_an_overloaded_server_is_a_model_unavailable(status):
         model_answering(lambda request: httpx.Response(status, json={})).complete(MESSAGES)
 
 
-def test_a_wrong_key_is_not_hidden():
-    with pytest.raises(openai.AuthenticationError):
-        model_answering(lambda request: httpx.Response(401, json={})).complete(MESSAGES)
+@pytest.mark.parametrize("status", [401, 403, 404])
+def test_a_wrong_key_or_model_is_a_configuration_error(status):
+    with pytest.raises(ModelMisconfigured):
+        model_answering(lambda request: httpx.Response(status, json={})).complete(MESSAGES)
+
+
+@pytest.mark.parametrize("body", [
+    {"error": {"message": "Invalid Auth key."}},
+    [{"error": {"message": "Invalid Auth key."}}],  # el formato de Google
+])
+def test_a_rejected_request_says_why(body):
+    with pytest.raises(RequestRejected, match="400: Invalid Auth key."):
+        model_answering(lambda request: httpx.Response(400, json=body)).complete(MESSAGES)
+
+
+def test_a_rejected_request_without_a_reason_is_still_rejected():
+    with pytest.raises(RequestRejected):
+        model_answering(lambda request: httpx.Response(400, text="no es JSON")).complete(MESSAGES)
+
+
+def test_a_reply_without_choices_is_rejected():
+    empty = {"id": "1", "object": "chat.completion", "created": 0, "model": "un-modelo", "choices": []}
+    with pytest.raises(RequestRejected):
+        model_answering(lambda request: httpx.Response(200, json=empty)).complete(MESSAGES)
 
 
 @pytest.mark.parametrize("temperature", [None, 0])

@@ -15,7 +15,25 @@ from regassist.settings import Settings
 
 
 class ModelUnavailable(Exception):
-    """El modelo no ha respondido: servidor apagado, demasiado lento, saturado o sin cuota."""
+    """El modelo no ha respondido: servidor apagado, demasiado lento, saturado o sin cuota. Se puede reintentar más tarde."""
+
+
+class RequestRejected(Exception):
+    """El servidor no acepta esta petición (error 400, 413 o 422): repetirla igual no sirve."""
+
+
+class ModelMisconfigured(Exception):
+    """La clave, los permisos o el nombre del modelo son incorrectos: fallarían todos los mensajes."""
+
+
+def explain(error: openai.APIStatusError) -> str:
+    """El motivo que da el servidor. Google lo envía dentro de una lista, y openai no lo muestra."""
+    try:
+        body = error.response.json()
+        body = body[0] if isinstance(body, list) else body
+        return f"{error.status_code}: {body['error']['message']}"
+    except (ValueError, LookupError, TypeError):
+        return str(error)
 
 
 @dataclass
@@ -59,9 +77,16 @@ class OpenAICompatibleModel:
         start = time.perf_counter()
         try:
             response = self.client.chat.completions.create(model=self.name, messages=messages, **options)
-        except (openai.APIConnectionError, openai.RateLimitError, openai.InternalServerError) as error:
-            # Una clave o un nombre de modelo incorrectos dan otros errores, que no se capturan: hay que corregirlos
+        except openai.APIConnectionError as error:  # también el tiempo de espera agotado
             raise ModelUnavailable(f"{type(error).__name__}: {error}") from error
+        except openai.APIStatusError as error:
+            if error.status_code in (401, 403, 404):
+                raise ModelMisconfigured(explain(error)) from error
+            if error.status_code in (400, 413, 422):
+                raise RequestRejected(explain(error)) from error
+            raise ModelUnavailable(explain(error)) from error
+        if not response.choices:
+            raise RequestRejected("el servidor no ha devuelto ninguna respuesta")
         choice = response.choices[0]
         return ChatReply(
             content=choice.message.content or "",
@@ -88,6 +113,27 @@ class MockModel:
 
     def complete(self, messages: list[dict], schema: dict | None = None, max_tokens: int = 3000) -> ChatReply:
         return ChatReply(content=self.reply, finish_reason="stop", input_tokens=0, output_tokens=0, seconds=0.0,
+                         model=self.name)
+
+
+class ScriptedModel:
+    """Un modelo simulado que da, en orden, las respuestas preparadas y recuerda lo que se le envió.
+
+    Si una respuesta es una excepción, la lanza: así se imita un modelo que falla.
+    """
+
+    name = "scripted"
+
+    def __init__(self, replies: list[str | Exception]):
+        self.replies = list(replies)
+        self.calls: list[list[dict]] = []
+
+    def complete(self, messages: list[dict], schema: dict | None = None, max_tokens: int = 3000) -> ChatReply:
+        self.calls.append(messages)
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return ChatReply(content=reply, finish_reason="stop", input_tokens=0, output_tokens=0, seconds=0.0,
                          model=self.name)
 
 

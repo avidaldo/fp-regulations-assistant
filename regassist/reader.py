@@ -4,12 +4,13 @@ El modelo no responde al estudiante. Dice de qué trata el mensaje, y su respues
 """
 
 import json
+from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from regassist.llm import ChatModel
+from regassist.llm import ChatModel, ModelUnavailable, RequestRejected
 
 CATEGORIES_FILE = Path(__file__).parent.parent / "triage" / "categories.json"
 TRIAGE = json.loads(CATEGORIES_FILE.read_text(encoding="utf-8"))
@@ -89,6 +90,67 @@ def build_messages(text: str) -> list[dict]:
 
 
 def read_message(text: str, model: ChatModel) -> Reading:
-    """La lectura de un mensaje, validada. Lanza ValidationError si la respuesta del modelo no cumple el esquema."""
+    """La lectura de un mensaje, validada, en un solo intento.
+
+    Lanza ValidationError si la respuesta no cumple el esquema, y los errores de regassist.llm si no hay respuesta.
+    """
     reply = model.complete(build_messages(text), schema=Reading.model_json_schema())
     return Reading.model_validate_json(reply.content)
+
+
+class Status(StrEnum):
+    ok = "ok"  # hay una lectura válida
+    invalid = "invalid"  # el modelo respondió, pero no cumplió el esquema en ningún intento
+    rejected = "rejected"  # el servidor no aceptó la petición
+    unavailable = "unavailable"  # el modelo no respondió
+
+
+@dataclass
+class ReadResult:
+    """Qué ha pasado al leer un mensaje. Siempre hay uno: ningún mensaje se queda sin resultado."""
+
+    status: Status
+    model: str
+    attempts: int
+    reading: Reading | None = None
+    error: str | None = None
+
+    @property
+    def needs_person(self) -> bool:
+        """El modelo no puede con este mensaje: lo lee una persona."""
+        return self.status in (Status.invalid, Status.rejected)
+
+    @property
+    def retry_later(self) -> bool:
+        """El fallo no es del mensaje: queda pendiente hasta que el modelo vuelva a responder."""
+        return self.status == Status.unavailable
+
+
+def summarise(error: ValidationError) -> str:
+    """Qué campos fallan y por qué, sin repetir el texto de la respuesta."""
+    return "; ".join(f"{'.'.join(map(str, item['loc'])) or 'respuesta'}: {item['msg']}" for item in error.errors())
+
+
+def read_safely(text: str, model: ChatModel, max_attempts: int = 2) -> ReadResult:
+    """Lee un mensaje sin detenerse por un fallo del modelo: el resultado dice qué ha pasado.
+
+    Si la respuesta no es válida, se pide otra indicando qué falla. Una configuración incorrecta (ModelMisconfigured)
+    sí detiene el programa: fallarían todos los mensajes, y hay que corregirla.
+    """
+    messages = build_messages(text)
+    error_text = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            reply = model.complete(messages, schema=Reading.model_json_schema())
+        except ModelUnavailable as error:
+            return ReadResult(Status.unavailable, model.name, attempt, error=str(error))
+        except RequestRejected as error:
+            return ReadResult(Status.rejected, model.name, attempt, error=str(error))
+        try:
+            return ReadResult(Status.ok, model.name, attempt, Reading.model_validate_json(reply.content))
+        except ValidationError as error:
+            error_text = summarise(error)
+            messages = build_messages(text)
+            messages[-1]["content"] += (f"\n\nTu respuesta anterior no era válida ({error_text}). "
+                                        "Responde de nuevo solo con el objeto JSON, con los cinco campos.")
+    return ReadResult(Status.invalid, model.name, max_attempts, error=error_text)
