@@ -35,7 +35,8 @@ class ChatModel(Protocol):
 
     name: str
 
-    def complete(self, messages: list[dict], max_tokens: int = 3000) -> ChatReply: ...
+    def complete(self, messages: list[dict], schema: dict | None = None,
+                 max_tokens: int = 3000) -> ChatReply: ...
 
 
 class OpenAICompatibleModel:
@@ -47,10 +48,14 @@ class OpenAICompatibleModel:
         self.temperature = temperature
         self.client = openai.OpenAI(base_url=base_url, api_key=api_key, timeout=timeout_seconds, max_retries=1)
 
-    def complete(self, messages: list[dict], max_tokens: int = 3000) -> ChatReply:
+    def complete(self, messages: list[dict], schema: dict | None = None, max_tokens: int = 3000) -> ChatReply:
         options: dict = {"max_tokens": max_tokens}
         if self.temperature is not None:
             options["temperature"] = self.temperature
+        if schema is not None:
+            # El servidor restringe la respuesta al esquema. Aun así se valida después: puede llegar cortada
+            options["response_format"] = {
+                "type": "json_schema", "json_schema": {"name": "answer", "schema": schema, "strict": True}}
         start = time.perf_counter()
         try:
             response = self.client.chat.completions.create(model=self.name, messages=messages, **options)
@@ -68,15 +73,20 @@ class OpenAICompatibleModel:
         )
 
 
+# Una lectura válida según regassist.reader.Reading
+MOCK_REPLY = ('{"category": "other", "language": "es", "question": null, "norms": [], '
+              '"instructs_assistant": false}')
+
+
 class MockModel:
     """Un modelo simulado: devuelve siempre el mismo texto, al instante, sin modelo ni red."""
 
     name = "mock"
 
-    def __init__(self, reply: str = "Respuesta fija del modelo simulado."):
+    def __init__(self, reply: str = MOCK_REPLY):
         self.reply = reply
 
-    def complete(self, messages: list[dict], max_tokens: int = 3000) -> ChatReply:
+    def complete(self, messages: list[dict], schema: dict | None = None, max_tokens: int = 3000) -> ChatReply:
         return ChatReply(content=self.reply, finish_reason="stop", input_tokens=0, output_tokens=0, seconds=0.0,
                          model=self.name)
 
