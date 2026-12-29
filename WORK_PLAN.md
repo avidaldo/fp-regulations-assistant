@@ -14,11 +14,11 @@ The steps of this project for the group that builds it during the 2026/27 academ
 | --- | --- | --- |
 | 14 Dec – 3 Jan | 1 · The reader | [Open](#step-1--the-reader) |
 | 14 Dec – 3 Jan | 2 · Prompt injection | [Open](#step-2--prompt-injection) |
-| 21 Dec – 10 Jan | 3 · The table of articles and keyword search | Opens on Mon 21 Dec |
+| 28 Dec – 10 Jan | 3 · The table of articles and keyword search | [Open](#step-3--the-table-of-articles-and-keyword-search) |
 | 8–17 Jan | 4 · Measuring the reader | Opens on Fri 8 Jan |
 | 18–24 Jan | 5 · The service | Opens on Mon 18 Jan |
 
-Steps 1 and 2 run over Christmas, and step 3 opens before it, ahead of its week, so that you can start it in the holidays. The solutions of steps 1 and 2 come on Fri 8 Jan, those of steps 3 and 4 on Mon 18 Jan, and that of step 5 on Mon 25 Jan. After step 5, the next steps come in the second term.
+Steps 1 to 3 run over Christmas. Step 3 doesn't use the reader of steps 1 and 2, so you can do it before them. The solutions of steps 1 and 2 come on Fri 8 Jan, those of steps 3 and 4 on Mon 18 Jan, and that of step 5 on Mon 25 Jan. After step 5, the next steps come in the second term.
 
 ## Step 1 · The reader
 
@@ -108,3 +108,53 @@ A notebook, `02_prompt_injection.ipynb`, and code in `regassist/` that:
 ### Pull request (voluntary, for feedback)
 
 From a branch of its own, such as `step-2`, with only this step's work: `02_prompt_injection.ipynb`, the rules and their tests, and the saved run. Not in this step: searching the articles (step 3). Its description says that it answers step 2, and what you are unsure of.
+
+## Step 3 · The table of articles and keyword search
+
+**Version** v0.2 · **Requirements:** [README](README.md#requirements)
+
+### Why
+
+Before a model writes anything, the assistant needs the articles that may answer the question. Keyword search is the simplest way to find them: fast, cheap and explainable, since you can always say why an article came up. It is also the baseline that every later retrieval method has to beat, so it is worth measuring well.
+
+A search can only return what it looks in. If it looks in a wording that is no longer in force, or that doesn't apply yet, every later step inherits the error, and a confident reply will cite it. Whether a wording is in force is not obvious either: norms are amended, and a new wording can be published weeks before it applies, so the answer depends on the date you ask.
+
+### You start from
+
+- The table of articles, given with the code that builds it: one row per wording of each article, with its dates and its status on the day the table was built ([Getting started](README.md#getting-started); how it is built, as optional reading, in [`docs/building_the_table.ipynb`](docs/building_the_table.ipynb)). If you built yours before 2 January 2027, build it again from that day on: part of RD 659/2023 has a new wording that applies from then.
+- The inbox, given and cleaned (`load_inbox()`), and its labelled messages. Their `expected_articles` identify an article as `<BOE identifier>/<block identifier>`, as in `BOE-A-2023-16889/a1-37`: the same form as the table's `article_id`.
+- This step doesn't need the reader of steps 1–2: it searches with the whole text of each message.
+
+### Build
+
+A notebook, `03_keyword_search.ipynb`, and code in `regassist/` that:
+
+- describes the rows the search will look in: rows per norm and per status, and the date on which it was decided what is in force;
+- shows every wording of article 27 of RD 659/2023, on evaluation in the blended and virtual modalities, with its dates, and says which one applies on a day before 2 January 2027 and which from that day on, computed from the dates: `in_force` only says what applied on the day the table was built;
+- checks the labels against the table: every article that a labelled message expects is in the table and in force, and any that isn't is reported with the messages that expect it;
+- searches the table by keywords: a question in, the best-scoring articles out, with their scores, over the rows you decided on;
+- measures the search on the labelled messages: how often at least one expected article is among the first five results (the hit rate at 5), on the messages whose list of expected articles isn't empty;
+- reads the failures: messages whose expected article doesn't come up, and articles that come up with a high score but don't answer the question;
+- ends with two decisions, written down: which rows a search for answers should look in, and what the assistant should do about an article whose wording changes on a known date.
+
+### Done when
+
+- [ ] Article 27's wordings are shown with their dates, and which one applies before 2 January 2027 and which from that day on is computed from the table's dates, not read by eye.
+- [ ] Every identifier in the `expected_articles` of the labelled messages is looked up in the table. Any that is missing or not in force is reported with its messages, not ignored.
+- [ ] A function takes a question and returns ranked articles with their scores, tested on a small table without the network.
+- [ ] No article that is not in force is returned as if it were current.
+- [ ] The hit rate at 5 is computed on the labelled messages, and the notebook says which messages it covers.
+- [ ] A few failures of each kind are shown and explained.
+- [ ] The two decisions are written down.
+
+### Study first
+
+- [Building with language models](https://github.com/avidaldo/ai/tree/main/pia/llm-apps), notebook 12: [finding the right text: keyword search](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/keyword_search.ipynb), above all its sections *Measuring the search* and *A high score is not an answer*.
+- Two pandas tools for the labels: [`explode`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.explode.html), for a column that holds lists, and the user guide's [merging](https://pandas.pydata.org/docs/user_guide/merging.html), its part on `merge`, for joining two tables on a column.
+- In that topic's worked example, the shop's support inbox:
+  - its help centre, loaded by [`helpdesk/articles.py`](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/helpdesk/articles.py): a table of articles too, on clean data, with no versions and no dates;
+  - its keyword search over the help centre, [`helpdesk/search.py`](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/helpdesk/search.py), and its tests, [`tests/test_search.py`](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/tests/test_search.py), which check that the results come ranked by score, and what a query with no known word returns.
+
+### Pull request (voluntary, for feedback)
+
+From a branch of its own, such as `step-3`, with only this step's work: `03_keyword_search.ipynb`, the search in `regassist/` and its tests. Not in this step: the reader's candidates (step 4), and embeddings and vector search (a later step). Its description says that it answers step 3, and what you are unsure of.
