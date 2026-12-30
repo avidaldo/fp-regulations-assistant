@@ -16,7 +16,7 @@ This repository builds, step by step, an assistant for a teacher who receives st
 
    It saves the table in `data/articles.parquet`, which code then reads with `load_articles()`, without the network, and prints how many rows it built and how many are in force. `data/` is not versioned: each clone builds its own, and a table built on another day may put other wordings in force. The code's tests run without the network: `pytest`.
 4. Read [`00_cleaning_the_inbox.ipynb`](00_cleaning_the_inbox.ipynb): the messages the assistant reads, their problems and how `load_inbox()`, in `regassist/inbox.py`, cleans them each time it is called, their languages, and the categories of messages.
-5. Continue with the steps of the [work plan](WORK_PLAN.md), which says what each step asks and when it opens.
+5. Continue with the steps of the [work plan](WORK_PLAN.md), which says what each step asks, its week, and when its solution comes.
 
 > [!NOTE]
 > **Optional reading: how the table is built.** [`docs/building_the_table.ipynb`](docs/building_the_table.ipynb) explains what the command of item 3 does and why: the BOE's API and its XML, the versions of each article, the notes that are not part of the text, and how the code decides which wording is in force on a date. It runs the same functions one step at a time, on fixed dates, and saves no table. It is data engineering rather than building with language models: the project starts from the table the command builds, and working on it doesn't require reading this.

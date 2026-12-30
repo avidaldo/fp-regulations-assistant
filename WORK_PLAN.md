@@ -1,24 +1,24 @@
 # Work plan, 2026/27 group
 
-The steps of this project for the group that builds it during the 2026/27 academic year: the week of each step, and what each step asks once it opens. The weeks are estimates, not deadlines. Each week's work is also presented in the weekly session and in the forum post after it.
+The steps of this project for the group that builds it during the 2026/27 academic year: the week of each step, what it asks, and when its solution comes. The weeks are estimates, not deadlines. Each week's work is also presented in the weekly session and in the forum post after it.
 
 ## How to work on a step
 
-1. Bring the latest version of this repository into your fork, so that you start from the solution of the step before ([how](https://github.com/avidaldo/ai/blob/main/pia/setup/git_github.md#keeping-your-fork-up-to-date)).
+1. Bring the latest version of this repository into your fork, so that you start from the solutions already published ([how](https://github.com/avidaldo/ai/blob/main/pia/setup/git_github.md#keeping-your-fork-up-to-date)). Where an earlier step has no solution yet, go on from your own code. If the step you are doing is already solved, its file holds the solution: write your own version in its place, since the feedback is on your work.
 2. Create a branch for the step, such as `step-1`, and work on it there. Your fork's `main` then stays a copy of this repository.
 3. If you want feedback, open a pull request from that branch with only that step's files ([how](https://github.com/avidaldo/ai/blob/main/pia/setup/git_github.md#contributing-with-a-pull-request)). Its description says which step it answers and what you are unsure of. Translations, notes and other files of your own stay in your fork. A pull request is voluntary, and it receives feedback.
 
 ## Term 1
 
-| Week | Step | State |
+| Week | Step | Solution |
 | --- | --- | --- |
-| 14 Dec – 3 Jan | 1 · The reader | [Open](#step-1--the-reader) |
-| 14 Dec – 3 Jan | 2 · Prompt injection | [Open](#step-2--prompt-injection) |
-| 28 Dec – 10 Jan | 3 · The table of articles and keyword search | [Open](#step-3--the-table-of-articles-and-keyword-search) |
-| 8–17 Jan | 4 · Measuring the reader | Opens on Fri 8 Jan |
-| 18–24 Jan | 5 · The service | Opens on Mon 18 Jan |
+| 14 Dec – 3 Jan | [1 · The reader](#step-1--the-reader) | Fri 8 Jan |
+| 14 Dec – 3 Jan | [2 · Prompt injection](#step-2--prompt-injection) | Fri 8 Jan |
+| 28 Dec – 10 Jan | [3 · The table of articles and keyword search](#step-3--the-table-of-articles-and-keyword-search) | Mon 18 Jan |
+| 8–17 Jan | [4 · Measuring the reader](#step-4--measuring-the-reader) | Mon 18 Jan |
+| 18–24 Jan | [5 · The service](#step-5--the-service) | Mon 25 Jan |
 
-Steps 1 to 3 run over Christmas. Step 3 doesn't use the reader of steps 1 and 2, so you can do it before them. The solutions of steps 1 and 2 come on Fri 8 Jan, those of steps 3 and 4 on Mon 18 Jan, and that of step 5 on Mon 25 Jan. After step 5, the next steps come in the second term.
+The five steps of the term are here. Their solutions come later, on the dates of the table, so that everyone can try first. Steps 1 to 3 run over Christmas. Step 3 doesn't use the reader of steps 1 and 2, so you can do it before them; step 4 joins the reader of step 1 and the search of step 3, and step 5 puts a service around the result. After step 5, the next steps come in the second term.
 
 ## Step 1 · The reader
 
@@ -158,3 +158,94 @@ A notebook, `03_keyword_search.ipynb`, and code in `regassist/` that:
 ### Pull request (voluntary, for feedback)
 
 From a branch of its own, such as `step-3`, with only this step's work: `03_keyword_search.ipynb`, the search in `regassist/` and its tests. Not in this step: the reader's candidates (step 4), and embeddings and vector search (a later step). Its description says that it answers step 3, and what you are unsure of.
+
+## Step 4 · Measuring the reader
+
+**Version** v0.2 · **Requirements:** [README](README.md#requirements)
+
+### Why
+
+A component that calls a model is not done when it works on a few messages. It is done when you know how often it fails, how often it is right, how long it takes and what it costs. Those numbers decide whether it is worth deploying and with which model, and the case for the school that the README asks for starts from them.
+
+The reader and the search also meet here: with its fields, the reader returns the articles that the search finds for the message, so that the teacher gets candidates to read, even when the model fails.
+
+### You start from
+
+- The reader of step 1 and the keyword search of step 3: yours, or the solutions once they are published.
+- The 120 labelled messages: their expected articles, in the inbox, and their categories, in `triage/category_labels.jsonl`.
+
+### Build
+
+A notebook, `04_measuring_the_reader.ipynb`, and code in `regassist/`:
+
+- The reader's candidates: with its fields, the reader returns the first five articles that the keyword search finds. Decide what the search reads, the whole message or the question the model wrote, and what it reads when the model gives no valid answer; say why.
+- A run of the reader over the labelled messages, with the mock model, at least one local model and at least one hosted model, saving every result in `results/`, so that the numbers can be recomputed without running a model again. A small local model on a laptop takes several seconds per message, and a hosted one has rate limits: plan the runs.
+- A check of the labels, before any number computed on them is reported: a labelled set is data too, and it can be wrong.
+- From the saved results, per model: how often the output is invalid; how often the category is right, and which categories are confused; how often the expected articles are among the candidates; and the time and cost per message.
+
+### Done when
+
+- [ ] The reader returns candidate articles with its fields, and still returns them when the model gives no valid answer; tested without a model.
+- [ ] Every run is saved in `results/` (one file per run, with the model and the date), and the notebook computes every number from those files.
+- [ ] For each model: the invalid-output rate, the category accuracy with a confusion matrix, the hit rate at 5 of the expected articles among the candidates, and the time per message.
+- [ ] The cost per message is computed from the tokens and the time each run used, with its assumptions written down, for the local and for the hosted model.
+- [ ] The notebook says which messages each number covers, and what you checked before trusting the labels.
+
+### Study first
+
+- [Building with language models](https://github.com/avidaldo/ai/tree/main/pia/llm-apps), notebooks 10 and 11: [measuring an LLM component](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/measuring_an_llm_component.ipynb) and [comparing runs](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/comparing_runs.ipynb); and notebook 12, [finding the right text: keyword search](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/keyword_search.ipynb), its sections *Searching with the reader's summary* and *The reader and the search, together*.
+- In that topic's worked example, the shop's support inbox:
+  - [`run_reader.py`](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/run_reader.py), which runs the reader over the labelled tickets and saves the run, and the saved runs in [`results/`](https://github.com/avidaldo/ai/tree/main/pia/llm-apps/results);
+  - [`helpdesk/evaluation.py`](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/helpdesk/evaluation.py): a run compared with the labels, its numbers and its confusion matrix, all computed from the saved file.
+
+### Pull request (voluntary, for feedback)
+
+From a branch of its own, such as `step-4`, with only this step's work: the reader's candidates and their test, `04_measuring_the_reader.ipynb`, the evaluation script if you write one, and the saved runs. Runs with other models, local or hosted, saved in the same way, are welcome too. Not in this step: the service (step 5). Its description says that it answers step 4, and what you are unsure of.
+
+## Step 5 · The service
+
+**Version** v0.3 · **Requirements:** [README](README.md#requirements)
+
+### Why
+
+A component that only runs in a notebook can't be used by anyone else. Behind a web API, with a demo page and packed in a container, it becomes something a teacher can try, and its behaviour when the model is slow or down becomes visible. This is where the first part of the assistant ends: a person still reads the articles it proposes and writes the reply.
+
+### You start from
+
+- The reader with its candidate articles, as step 4 leaves it: yours, or the solution once it is published.
+
+### Build
+
+Code in `regassist/`, its tests, and a section of the repository's README:
+
+- A web API: a message in; its fields and the candidate articles out.
+- A small demo page, where a person can try the service without writing code.
+- An answer for when the model fails or is slow.
+- A container with the service, so that someone else can run it on their computer, with the model chosen by settings when it starts.
+- The choice of the model that a demo open to anyone should use, explained.
+- The section of the README, which says how to start the service and how to call it.
+
+**Optional:** deploy the container at a public address, so that anyone can try the service without installing it. Find out which public services let you do it, and compare them before you choose:
+
+- what it costs, whether it asks for a payment card, and what happens when the free part runs out;
+- whether it builds the `Dockerfile` of your repository or needs an image already built;
+- how much memory and processor it gives, next to what your service uses;
+- what happens to the service, and to the files it wrote, when nobody visits it for a while.
+
+If you deploy it, link the address in the README, and say which service you chose and why. The step is complete without it.
+
+### Done when
+
+- [ ] The API is tested with the mock model, without the network.
+- [ ] The README shows how to call the service, with an example request and its response.
+- [ ] The container is built and started with the commands in the README, and the service inside it answers the example request. No key is in the image or in the repository.
+- [ ] The README says which model a demo open to anyone should use, and why.
+- [ ] When the model fails or doesn't answer in time, the service still answers, and says what happened.
+
+### Study first
+
+- *Serving models* *(coming)*, the topic that follows [Building with language models](https://github.com/avidaldo/ai/tree/main/pia/llm-apps): a model as a file, a web API, testing the API, an API over a language model, when the model is slow or down, a demo interface, containers, and deploying. Its notebooks on an API over a language model, and on what to answer when that model is slow or down, are the closest to this step. It will be linked here when it is published.
+
+### Pull request (voluntary, for feedback)
+
+From a branch of its own, such as `step-5`, with only this step's work: the service in `regassist/`, its tests, the demo page, the container's definition and the README section. Not in this step: drafting the reply, which comes in the second term. Its description says that it answers step 5, and what you are unsure of.
