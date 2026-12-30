@@ -5,11 +5,12 @@ description = "A worked example: an assistant that reads students' messages abou
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    # HTTP client for the BOE open-data API
     "httpx>=0.28",
-    # The table of articles
     "pandas>=3.0",
     "pyarrow>=20",
+    "openai",
+    "pydantic-settings",
+    "pydantic",
 ]
 
 
