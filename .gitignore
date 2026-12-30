@@ -5,5 +5,5 @@ __pycache__/
 .env
 .env.*
 !*.example
-# Downloaded norms, the table of articles, the queue database: rebuilt by the code
+# What the code downloads or builds, such as the norms and the table of articles
 data/

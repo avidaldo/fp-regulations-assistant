@@ -69,6 +69,19 @@ def test_the_wording_a_note_quotes_is_part_of_the_note():
                      '"1. Las administraciones garantizarán la ratio."']
 
 
+def test_the_words_a_note_points_to_are_copied_into_the_notes():
+    # A court annulled the second sentence: the BOE keeps it in the text, in bold, and the note only says "destacado".
+    version = ET.fromstring(
+        '<version><p class="articulo">Artículo 9. Asignación.</p>'
+        '<p class="parrafo">1. El centro asignará la empresa. <strong>Recogerá las preferencias.</strong></p>'
+        '<blockquote><p class="nota_pie">Se declara la nulidad del inciso destacado del apartado 1.</p></blockquote>'
+        '</version>')
+    body, notes = split_notes(version)
+    assert element_text(body[1]) == "1. El centro asignará la empresa. Recogerá las preferencias."
+    assert notes == ["Se declara la nulidad del inciso destacado del apartado 1.",
+                     "Texto destacado: «Recogerá las preferencias.»"]
+
+
 def test_only_the_version_that_applies_on_the_date_is_in_force():
     table = sample_table()
     versions = table[table["block_id"] == "a1"].sort_values("version_index")

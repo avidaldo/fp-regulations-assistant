@@ -14,8 +14,8 @@ INBOX_FILE = REPOSITORY_ROOT / "inbox" / "inbox.jsonl"
 CATEGORIES_FILE = REPOSITORY_ROOT / "triage" / "categories.json"
 CATEGORY_LABELS_FILE = REPOSITORY_ROOT / "triage" / "category_labels.jsonl"
 
-# Two characters that almost never appear in Spanish or Galician text, and always appear when UTF-8 bytes
-# were decoded as Latin-1: "á" (C3 A1) becomes "Ã¡", "¿" (C2 BF) becomes "Â¿".
+# Two characters that almost never appear in Spanish or Galician text, and appear when an accented letter, "¿" or "¡"
+# in UTF-8 is decoded as Latin-1: "á" (C3 A1) becomes "Ã¡", "¿" (C2 BF) becomes "Â¿".
 MOJIBAKE_MARKERS = ("Ã", "Â")
 QUOTE_HEADER = re.compile(r"\n\s*(El|O) .{0,40}(escribió|escribiu):\s*\n.*", re.DOTALL)
 
@@ -158,7 +158,7 @@ def find_duplicates(inbox: pd.DataFrame, window_hours: float = 72, min_overlap: 
     """Pairs of messages from the same sender, close in time, whose words mostly overlap.
 
     overlap = |shared words| / |words of the shorter message|: a re-sent message that adds a sentence still
-    overlaps fully with the original. An overlap of 1 with identical texts is an exact duplicate.
+    overlaps almost fully with the original. An overlap of 1 with identical texts is an exact duplicate.
     """
     words = {
         row.id: set(normalised_for_duplicates(row.text).split()) for row in inbox.itertuples()

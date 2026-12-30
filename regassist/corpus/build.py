@@ -4,8 +4,8 @@ Each norm is downloaded (extract) and split into one row per wording of each art
 the wording applies (transform); the rows of every norm are checked and saved as one table (load). The table is
 built for one date, today unless --today gives another, because which wording is in force depends on it.
 
-    python -m regassist.corpus.build              # every norm in norms.toml
-    python -m regassist.corpus.build --step v0.0  # only the norms that join the corpus up to v0.0
+    python -m regassist.corpus.build               # every norm in norms.toml
+    python -m regassist.corpus.build --up-to v0.0  # only the norms that join the corpus up to v0.0
 """
 
 import argparse
@@ -34,11 +34,11 @@ def consolidated_rows(norm: dict, client: httpx.Client, today: date) -> list[dic
     )
 
 
-def build_table(step: str | None, today: date) -> pd.DataFrame:
-    """The checked table of the norms that join the corpus up to `step` (every norm if None), decided on `today`."""
+def build_table(version: str | None, today: date) -> pd.DataFrame:
+    """The checked table of the norms that join the corpus up to `version` (every norm if None), decided on `today`."""
     rows: list[dict] = []
     with boe.make_client() as client:
-        for norm in load_norm_list(step):
+        for norm in load_norm_list(version):
             # Each source has its own format, and its own function that turns a norm into rows
             match norm["source"]:
                 case "boe-consolidated":
@@ -54,11 +54,12 @@ def main() -> None:
     """The command: build the table on today's date, or on --today, and save it in data/articles.parquet."""
     # The options: which norms, and the date on which "in force" is decided
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--step", default=None, help="only the norms that join the corpus up to this step, e.g. v0.0")
+    parser.add_argument("--up-to", metavar="VERSION", default=None,
+                        help="only the norms that join the corpus up to this version of the repository, e.g. v0.0")
     parser.add_argument("--today", default=None, help="the date on which 'in force' is decided (YYYY-MM-DD)")
     arguments = parser.parse_args()
     today = date.fromisoformat(arguments.today) if arguments.today else date.today()
-    table = build_table(arguments.step, today)
+    table = build_table(arguments.up_to, today)
     # Load: save the table where the rest of the code reads it; Parquet keeps dates and booleans as such, CSV wouldn't
     ARTICLES_FILE.parent.mkdir(parents=True, exist_ok=True)
     table.to_parquet(ARTICLES_FILE, index=False)

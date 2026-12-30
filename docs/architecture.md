@@ -65,5 +65,5 @@ inbox/inbox.jsonl
 the clean inbox: a table, rebuilt on each call
     │  with_category_labels
     ▼
-the labelled messages with their categories, from triage/
+the same table, with the category of each labelled message, from triage/
 ```

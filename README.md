@@ -1,6 +1,6 @@
 # fp-regulations-assistant
 
-Students and teachers in Galician vocational training (FP) keep asking questions whose answers are written in regulations: how many sittings (*convocatorias*) a module has, how to renounce one, whether work experience exempts a student from the company-training period, what title a course leads to, when a deadline falls. The answers are spread over Spanish state laws and royal decrees (published in the BOE), Galician decrees and orders (published in the DOG), and yearly instructions. Many of these rules amend or repeal earlier ones, so a correct answer must cite the version that is **in force**: the Spanish Organic Law 3/2022 on vocational training was amended in 2024; Royal Decree 659/2023, which develops it, changed the number of yearly sittings of a module in 2024; and the Galician Decree 20/2026 replaced the decree of 2010.
+Students and teachers in Galician vocational training (FP) keep asking questions whose answers are written in regulations: how many sittings (*convocatorias*) a module has, how to renounce one, whether work experience exempts a student from the company-training period, what title a course leads to, when a deadline falls. The answers are spread over Spanish state laws and royal decrees (published in the BOE), Galician decrees and orders (published in the DOG), and yearly instructions. Many of these rules amend or repeal earlier ones, so a correct answer must cite the version that is **in force**: the Spanish Organic Law 3/2022 on vocational training was amended in 2024; Royal Decree 659/2023, which develops it, was amended the same year, and a cycle's modules went from two sittings a year to one or two; and the Galician Decree 20/2026 replaced the decree of 2010.
 
 This repository builds, step by step, an assistant for a teacher who receives students' messages. It reads each message, finds the articles that may answer it, and drafts a reply citing them, which the teacher approves before anything is sent.
 
@@ -46,7 +46,7 @@ How the repository's files fit together: [`docs/architecture.md`](docs/architect
 | Orde do 12 de xullo de 2011: development, assessment and accreditation in FP | DOG (HTML page) |
 | Orden de 5 de noviembre de 2010: FP for adults in distance and blended modes | DOG (HTML page, in Spanish) |
 
-The DOG publishes each norm as one web page and marks no structure in it, and neither the DOG nor the original BOE publication says which parts were later amended or repealed.
+The DOG publishes each norm as one web page, without marking where each article begins, and the text of a norm, in the DOG or in the BOE's original publication, doesn't say which of its parts were later amended or repealed.
 
 ### The inbox
 
@@ -66,5 +66,5 @@ The DOG publishes each norm as one web page and marks no structure in it, and ne
 
 ## Constraints
 
-- **Local and hosted models.** Every component that uses a language model runs both with a model on the user's own machine and with a hosted one, and switching between them is a change of settings, not of code. A local model costs nothing per message and never depends on a provider's quota; a hosted one is usually faster and may answer better. Real students' messages may go only to a service the school has an agreement with; the inbox is synthetic, so any provider can be used here.
+- **Local and hosted models.** Every component that uses a language model runs both with a model on the user's own machine and with a hosted one, and switching between them is a change of settings, not of code. A local model has no price per message and never depends on a provider's quota; a hosted one is usually faster and may answer better. Real students' messages may go only to a service the school has an agreement with; the inbox is synthetic, so any provider can be used here.
 - **A mock model.** Everything also runs with a mock model that returns fixed answers, so that the tests, and anyone who runs the project offline, never need a real one.

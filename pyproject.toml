@@ -32,6 +32,4 @@ pythonpath = ["."]
 testpaths = ["tests"]
 filterwarnings = [
     "error",
-    # Gradio's app, mounted on the FastAPI app, leaves an event loop and its sockets for the garbage collector
-    "ignore:unclosed:ResourceWarning",
 ]

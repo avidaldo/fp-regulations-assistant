@@ -26,12 +26,12 @@ COLUMNS = [
 ]
 
 
-def load_norm_list(step: str | None = None) -> list[dict]:
-    """The norms of norms.toml, optionally only those that join the corpus up to a given step."""
+def load_norm_list(version: str | None = None) -> list[dict]:
+    """The norms of norms.toml, optionally only those that join the corpus up to a version of this repository."""
     norms = tomllib.loads(NORMS_FILE.read_text(encoding="utf-8"))["norm"]
-    if step is None:
+    if version is None:
         return norms
-    return [norm for norm in norms if norm["step"] <= step]
+    return [norm for norm in norms if norm["version"] <= version]
 
 
 def is_empty_version(text: str) -> bool:

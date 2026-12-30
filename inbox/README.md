@@ -19,6 +19,6 @@ One JSON object per line:
 
 ## Expected output
 
-120 messages are labelled with the articles that answer them: what the assistant should find for each. `expected_articles` covers only the two state norms of the first version of the corpus, Ley Orgánica 3/2022 and Real Decreto 659/2023: a question answered only by a Galician norm, or by no norm at all, has an empty list.
+120 messages are labelled with the articles that answer them: what the assistant should find for each. In a message with two questions, they are the articles of the first one. `expected_articles` covers only the two state norms of the first version of the corpus, Ley Orgánica 3/2022 and Real Decreto 659/2023: a question answered only by a Galician norm, or by no norm at all, has an empty list.
 
 An article is identified by the norm's BOE identifier and the identifier the BOE consolidated-legislation API gives the block: `BOE-A-2023-16889/a1-37` is article 125 of Real Decreto 659/2023. Block identifiers are not article numbers.

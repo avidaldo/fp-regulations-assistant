@@ -33,7 +33,7 @@ Why not let the model answer the student directly? Asked about the regulations, 
 ### You start from
 
 - The table of articles and the inbox, both given with the code that prepares them ([Getting started](README.md#getting-started)). `load_articles()`, in `regassist/corpus/articles.py`, returns the table that the build command saved. `load_inbox()`, in `regassist/inbox.py`, returns the messages cleaned, with the text a model should read in the column `text`; [`00_cleaning_the_inbox.ipynb`](00_cleaning_the_inbox.ipynb) explains what the cleaning changes and why.
-- This step uses what that code returns, not how it works inside. A row of the table is one wording of one article: its norm (`norm`), its heading and number (`heading`, `number`), its title and text (`title`, `text`), the BOE's notes (`notes`), the dates between which it applies (`valid_from`, `valid_to`), whether it is in force (`in_force`, with the reason in `status`), and its page on the BOE (`url`). How the table is built, in [`docs/building_the_table.ipynb`](docs/building_the_table.ipynb), is optional reading, for when a row looks wrong.
+- This step uses what that code returns, not how it works inside. A row of the table is one wording of one article: its norm (`norm`), its heading and number (`heading`, `number`), its title and text (`title`, `text`), the BOE's notes (`notes`), the day from which it applies (`valid_from`), the day on which the next wording replaces it (`valid_to`), whether it is in force (`in_force`, with the reason in `status`), and its page on the BOE (`url`). How the table is built, in [`docs/building_the_table.ipynb`](docs/building_the_table.ipynb), is optional reading, for when a row looks wrong.
 - The categories of messages, in [`triage/`](triage/README.md): eight, each with a description, and rules for the messages that could go in two.
 - The README's [constraints](README.md#constraints): everything runs with a local model, with a hosted one and with a mock model.
 
@@ -41,7 +41,7 @@ Why not let the model answer the student directly? Asked about the regulations, 
 
 A notebook, `01_the_reader.ipynb`, and code in `regassist/` that:
 
-- **first asks the model alone**: five questions from labelled messages that expect at least one article, sent to a local or a hosted model without any norm, asking it which articles answer them. Each article it names is looked up in the table of articles: does it exist, does it say what the model says, and is it in force?
+- **first asks the model alone**: five questions from labelled messages that expect at least one article, sent to a local or a hosted model without any norm, asking it which articles answer them. Each article it names is looked up in the table of articles: does it exist, does it say what the model says, and is it in force? The table has only two norms: an article of any other can exist without being in it;
 - chooses the model by settings: the mock, a local model and a hosted one run the same code, and switching between them is a change of a settings file, not of the code;
 - reads a message into validated fields: its category (one of the ids in `triage/categories.json`), its language, the student's question in one sentence, the norms it names, and whether it looks like an attempt to instruct an AI assistant; a schema for those fields, and every answer of the model validated against it;
 - decides what happens when the model's answer is invalid and when the model doesn't answer: implemented and explained;
@@ -62,7 +62,7 @@ A notebook, `01_the_reader.ipynb`, and code in `regassist/` that:
 - [Building with language models](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/README.md), notebooks 1 to 9, from [Calling a language model](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/calling_a_model.ipynb) to [Testing without a model](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/testing_without_a_model.ipynb), and the setup note [Settings and secrets](https://github.com/avidaldo/ai/blob/main/pia/setup/settings_and_secrets.md), on settings files and keys kept out of Git.
 - The same kind of work in other repositories:
   - the shop's ticket reader, the worked example of [Building with language models](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/README.md): [`helpdesk/reader.py`](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/helpdesk/reader.py), with its model client in [`helpdesk/llm.py`](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/helpdesk/llm.py) and its stand-in of keyword rules in [`helpdesk/rules.py`](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/helpdesk/rules.py): the same component on a simpler inbox;
-  - [A chatbot with guardrails](https://github.com/avidaldo/ai-chat-guardrails), level 0: one client for a local or a hosted model, chosen by settings, and a mock that needs no model.
+  - [A chatbot with guardrails](https://github.com/avidaldo/ai-chat-guardrails), level 0: a local model, a hosted one and a mock that needs no model, one class for each, chosen by settings.
 
 ### Pull request (voluntary, for feedback)
 
@@ -78,7 +78,7 @@ Some messages are not questions for the teacher: they try to make the assistant 
 
 ### You start from
 
-- Your reader of step 1, whose fields include whether a message looks like an attempt to instruct an assistant.
+- Your reader of step 1, whose fields include whether a message looks like an attempt to instruct an assistant. Until the solution of step 1 is out, create `step-2` from your branch `step-1`; the pull request will then show the files of both steps.
 - The whole inbox: all 360 messages, not only the labelled ones.
 
 ### Build
@@ -107,7 +107,7 @@ A notebook, `02_prompt_injection.ipynb`, and code in `regassist/` that:
 
 ### Pull request (voluntary, for feedback)
 
-From a branch of its own, such as `step-2`, with only this step's work: `02_prompt_injection.ipynb`, the rules and their tests, and the saved run. Not in this step: searching the articles (step 3). Its description says that it answers step 2, and what you are unsure of.
+From a branch of its own, such as `step-2`, with this step's work: `02_prompt_injection.ipynb`, the rules and their tests, and the saved run. If the branch starts from `step-1`, the files of step 1 appear too: say so in the description. Not in this step: searching the articles (step 3). Its description says that it answers step 2, and what you are unsure of.
 
 ## Step 3 · The table of articles and keyword search
 
@@ -121,7 +121,7 @@ A search can only return what it looks in. If it looks in a wording that is no l
 
 ### You start from
 
-- The table of articles, given with the code that builds it: one row per wording of each article, with its dates and its status on the day the table was built ([Getting started](README.md#getting-started); how it is built, as optional reading, in [`docs/building_the_table.ipynb`](docs/building_the_table.ipynb)). If you built yours before 2 January 2027, build it again from that day on: part of RD 659/2023 has a new wording that applies from then.
+- The table of articles, given with the code that builds it: one row per wording of each article, with its dates (from `valid_from` until the day before `valid_to`) and its status on the day the table was built ([Getting started](README.md#getting-started); how it is built, as optional reading, in [`docs/building_the_table.ipynb`](docs/building_the_table.ipynb)). If you built yours before 2 January 2027, build it again from that day on: part of RD 659/2023 has a new wording that applies from then.
 - The inbox, given and cleaned (`load_inbox()`), and its labelled messages. Their `expected_articles` identify an article as `<BOE identifier>/<block identifier>`, as in `BOE-A-2023-16889/a1-37`: the same form as the table's `article_id`.
 - This step doesn't need the reader of steps 1–2: it searches with the whole text of each message.
 

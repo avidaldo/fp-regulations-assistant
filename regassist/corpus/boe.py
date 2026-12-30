@@ -190,6 +190,9 @@ def split_notes(version: ET.Element) -> tuple[list[ET.Element], list[str]]:
     A <blockquote> that opens with a note is a note to the end: what follows the note quotes the wording it refers to,
     such as another norm's wording of the same paragraph. In any other <blockquote>, the notes go to the notes and the
     rest is text that the rule inserts into another norm, which is part of the rule.
+
+    A note can point to words that the BOE prints in bold ("inciso destacado"), such as the ones that a court annulled.
+    They stay in the paragraphs, whose text loses the bold, so they are copied into the notes.
     """
     body: list[ET.Element] = []
     notes: list[str] = []
@@ -203,6 +206,9 @@ def split_notes(version: ET.Element) -> tuple[list[ET.Element], list[str]]:
                 (notes.append(element_text(paragraph)) if is_note(paragraph, True) else body.append(paragraph))
         elif element.tag in {"p", "table"}:
             (notes.append(element_text(element)) if is_note(element, False) else body.append(element))
+    marked = [element_text(words) for paragraph in body for words in paragraph.iter("strong")]
+    if marked and any("destacado" in note for note in notes):
+        notes.append("Texto destacado: " + " ".join(f"«{words}»" for words in marked))
     return body, notes
 
 
