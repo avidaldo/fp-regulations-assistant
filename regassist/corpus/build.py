@@ -19,21 +19,6 @@ from regassist.corpus.articles import (ARTICLES_FILE, RAW_DIR, build_rows, load_
                                       parse_update_time, to_frame, validate)
 
 
-def consolidated_rows(norm: dict, client: httpx.Client, today: date) -> list[dict]:
-    """The rows of a norm that the BOE's consolidated API serves, each with its status on `today`."""
-    # Extract: the metadata, always fresh, and the XML, downloaded again only when the BOE has updated it
-    metadata, xml_path = boe.download_norm(norm["id"], RAW_DIR, client)
-    # Transform: one record per wording of each article or provision...
-    versions = boe.parse_versions(xml_path.read_text(encoding="utf-8"), norm["id"])
-    # ...and one row per record, with the dates between which it applies and its status on `today`
-    return build_rows(
-        versions, norm["name"], norm_status(metadata) == "in force", norm_status(metadata),
-        url_for_block=lambda block_id: f"https://www.boe.es/buscar/act.php?id={norm['id']}#{block_id}",
-        today=today,
-        norm_updated=parse_update_time(metadata.updated),
-    )
-
-
 def build_table(version: str | None, today: date) -> pd.DataFrame:
     """The checked table of the norms that join the corpus up to `version` (every norm if None), decided on `today`."""
     rows: list[dict] = []
@@ -48,6 +33,21 @@ def build_table(version: str | None, today: date) -> pd.DataFrame:
     table = to_frame(rows)
     validate(table)  # raises on the first broken guarantee, so that a bad table is never saved
     return table
+
+
+def consolidated_rows(norm: dict, client: httpx.Client, today: date) -> list[dict]:
+    """The rows of a norm that the BOE's consolidated API serves, each with its status on `today`."""
+    # Extract: the metadata, always fresh, and the XML, downloaded again only when the BOE has updated it
+    metadata, xml_path = boe.download_norm(norm["id"], RAW_DIR, client)
+    # Transform: one record per wording of each article or provision...
+    versions = boe.parse_versions(xml_path.read_text(encoding="utf-8"), norm["id"])
+    # ...and one row per record, with the dates between which it applies and its status on `today`
+    return build_rows(
+        versions, norm["name"], norm_status(metadata) == "in force", norm_status(metadata),
+        url_for_block=lambda block_id: f"https://www.boe.es/buscar/act.php?id={norm['id']}#{block_id}",
+        today=today,
+        norm_updated=parse_update_time(metadata.updated),
+    )
 
 
 def main() -> None:

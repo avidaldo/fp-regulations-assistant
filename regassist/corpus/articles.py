@@ -25,25 +25,14 @@ COLUMNS = [
 ]
 
 
+# Building the table
+
 def load_norm_list(version: str | None = None) -> list[dict]:
     """The norms of norms.toml, optionally only those that join the corpus up to a version of this repository."""
     norms = tomllib.loads(NORMS_FILE.read_text(encoding="utf-8"))["norm"]
     if version is None:
         return norms
     return [norm for norm in norms if norm["version"] <= version]
-
-
-def is_empty_version(text: str) -> bool:
-    return text.strip().lower() in EMPTY_MARKERS or not text.strip()
-
-
-def parse_date(yyyymmdd: str) -> date | None:
-    return date(int(yyyymmdd[:4]), int(yyyymmdd[4:6]), int(yyyymmdd[6:8])) if yyyymmdd else None
-
-
-def parse_update_time(timestamp: str) -> datetime | None:
-    """'20261127T135939Z', the API's fecha_actualizacion, as a time in UTC."""
-    return datetime.strptime(timestamp, "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC) if timestamp else None
 
 
 def norm_status(metadata: NormMetadata) -> str:
@@ -55,6 +44,11 @@ def norm_status(metadata: NormMetadata) -> str:
     if metadata.expired:
         return "norm expired"
     return "in force"
+
+
+def parse_update_time(timestamp: str) -> datetime | None:
+    """'20261127T135939Z', the API's fecha_actualizacion, as a time in UTC."""
+    return datetime.strptime(timestamp, "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC) if timestamp else None
 
 
 def build_rows(
@@ -117,6 +111,14 @@ def build_rows(
     return rows
 
 
+def is_empty_version(text: str) -> bool:
+    return text.strip().lower() in EMPTY_MARKERS or not text.strip()
+
+
+def parse_date(yyyymmdd: str) -> date | None:
+    return date(int(yyyymmdd[:4]), int(yyyymmdd[4:6]), int(yyyymmdd[6:8])) if yyyymmdd else None
+
+
 def to_frame(rows: list[dict]) -> pd.DataFrame:
     """The rows as a table with the columns in COLUMNS, and dates and times as pandas types."""
     frame = pd.DataFrame(rows, columns=COLUMNS)
@@ -140,6 +142,8 @@ def validate(table: pd.DataFrame) -> None:
         "every row needs a heading and a text"
 
 
+# Using the table
+
 def load_articles(path: Path = ARTICLES_FILE) -> pd.DataFrame:
     """The table that `python -m regassist.corpus.build` saved: every version of every article, validated."""
     table = pd.read_parquet(path)
@@ -150,4 +154,3 @@ def load_articles(path: Path = ARTICLES_FILE) -> pd.DataFrame:
 def in_force_articles(table: pd.DataFrame) -> pd.DataFrame:
     """Only the rows in force on the date the table was built: what an answer may cite as current."""
     return table[table["in_force"]].reset_index(drop=True)
-
