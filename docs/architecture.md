@@ -17,6 +17,7 @@ Everything else starts from their results, `load_articles()` and `load_inbox()`.
 regassist/           the project's Python package; the name is short for "regulations assistant"
     corpus/          the table of articles: download the norms, split them into articles, decide what is in force
     inbox.py         the inbox, loaded and cleaned
+    paths.py         where the repository's files are
 tests/               tests of regassist/, which run without the network
 *.ipynb              the notebooks, numbered in reading order; 00_ shows the inbox and its cleaning
 norms.toml           the norms of the corpus
@@ -39,6 +40,7 @@ Notebooks explain and measure. Code that more than one notebook needs, or that r
 | [`docs/building_the_table.ipynb`](building_the_table.ipynb) | Optional reading: how the command builds the table of articles, one step at a time, what in the API's data is not what it seems, and the decisions |
 | [`inbox/`](../inbox/README.md) | The synthetic inbox, `inbox.jsonl`, and the description of its fields |
 | [`regassist/inbox.py`](../regassist/inbox.py) | `load_inbox`: the inbox as a table, each field with its type, the text a model reads, the cleaning steps that changed it, and the message that each duplicate repeats |
+| [`regassist/paths.py`](../regassist/paths.py) | The repository's folder and `data/`, found from the file's own location, so that the code works whatever folder it runs from |
 | [`triage/`](../triage/README.md) | The eight categories of messages, with the rules for borderline cases, and the category of each labelled message |
 | [`00_cleaning_the_inbox.ipynb`](../00_cleaning_the_inbox.ipynb) | The inbox's problems, the decision on each, the kinds of messages that arrive, and the categories |
 | [`tests/test_corpus.py`](../tests/test_corpus.py) | Tests of the table's code, on samples saved in `tests/fixtures/`, without the network |

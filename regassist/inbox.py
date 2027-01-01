@@ -9,7 +9,8 @@ from pathlib import Path
 
 import pandas as pd
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+from regassist.paths import REPOSITORY_ROOT
+
 INBOX_FILE = REPOSITORY_ROOT / "inbox" / "inbox.jsonl"
 CATEGORIES_FILE = REPOSITORY_ROOT / "triage" / "categories.json"
 CATEGORY_LABELS_FILE = REPOSITORY_ROOT / "triage" / "category_labels.jsonl"
@@ -20,14 +21,23 @@ MOJIBAKE_MARKERS = ("Ã", "Â")
 QUOTE_HEADER = re.compile(r"\n\s*(El|O) .{0,40}(escribió|escribiu):\s*\n.*", re.DOTALL)
 
 
-def load_categories(path: Path = CATEGORIES_FILE) -> dict:
-    """The categories of messages in triage/categories.json, with their descriptions and rules."""
-    return json.loads(path.read_text(encoding="utf-8"))
+# The inbox as a table
 
+def load_inbox(path: Path = INBOX_FILE) -> pd.DataFrame:
+    """The inbox as a table: one row per message, none dropped.
 
-def category_ids(path: Path = CATEGORIES_FILE) -> list[str]:
-    """The identifiers of the categories, in the file's order."""
-    return [category["id"] for category in load_categories(path)["categories"]]
+    Besides the raw fields: `text`, what a model reads; `changes`, the cleaning steps that made it differ from the
+    body; `labelled`; and `duplicate_of`, for a message that repeats an earlier one, the message it repeats.
+    """
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    inbox = pd.DataFrame(rows)
+    inbox["received_at"] = inbox["received_at"].map(parse_received_at)
+    texts = [message_text_with_changes(subject, body) for subject, body in zip(inbox["subject"], inbox["body"])]
+    inbox["text"] = [text for text, _ in texts]
+    inbox["changes"] = [changes for _, changes in texts]
+    inbox["labelled"] = inbox["expected_articles"].notna()
+    inbox["duplicate_of"] = inbox["id"].map(duplicate_links(find_duplicates(inbox)))
+    return inbox
 
 
 def parse_received_at(value: str) -> pd.Timestamp:
@@ -35,6 +45,53 @@ def parse_received_at(value: str) -> pd.Timestamp:
     if "T" in value:
         return pd.Timestamp(datetime.fromisoformat(value)).tz_convert("Europe/Madrid")
     return pd.Timestamp(datetime.strptime(value, "%d/%m/%Y %H:%M")).tz_localize("Europe/Madrid")
+
+
+# The text a model reads
+
+def message_text(subject: str, body: str) -> str:
+    """What a model receives for a message (see message_text_with_changes)."""
+    return message_text_with_changes(subject, body)[0]
+
+
+def message_text_with_changes(subject: str, body: str) -> tuple[str, list[str]]:
+    """What a model receives, and every change made to get it from the body.
+
+    The text is the cleaned body with contact details replaced, after the subject unless the subject is a reply's
+    'RE:' line. The subject matters: some students write the whole question there and leave the body empty.
+    """
+    cleaned, changes = clean_body_with_changes(body)
+    text = redact_contacts(cleaned)
+    if text != cleaned:
+        changes.append("contact details replaced")
+    subject, subject_changes = clean_body_with_changes(subject)
+    if subject and not subject.lower().startswith(("re:", "fwd:")):
+        changes += [change for change in subject_changes if change not in changes] + ["subject put first"]
+        text = f"Asunto: {subject}\n{text}".strip()
+    return text, changes
+
+
+def clean_body(body: str) -> str:
+    """The cleaned text of a message's body (see clean_body_with_changes)."""
+    return clean_body_with_changes(body)[0]
+
+
+def clean_body_with_changes(body: str) -> tuple[str, list[str]]:
+    """The cleaned text, and the names of the cleaning steps that changed it."""
+    # In the order they run, each with the name recorded when it changes a message
+    steps = [
+        ("encoding repaired", fix_mojibake),
+        ("HTML turned into text", strip_html),
+        ("quoted thread dropped", drop_quoted_thread),
+        ("spacing normalised", normalise_spacing),
+    ]
+    changes = []
+    for name, step in steps:
+        cleaned = step(body)
+        if cleaned != body:
+            changes.append(name)
+        body = cleaned
+    return body, changes
 
 
 def fix_mojibake(text: str) -> str:
@@ -77,82 +134,7 @@ def redact_contacts(text: str) -> str:
     return re.sub(r"(?<!\w)(\+\d{2}[\s-]?)?\d{3}[\s-]?\d{3}[\s-]?\d{3}(?!\w)", "[phone]", text)
 
 
-# The steps that turn a raw body into clean text, in the order they run, each with the name recorded when it
-# changes a message.
-CLEANING_STEPS = [
-    ("encoding repaired", fix_mojibake),
-    ("HTML turned into text", strip_html),
-    ("quoted thread dropped", drop_quoted_thread),
-    ("spacing normalised", normalise_spacing),
-]
-
-
-def clean_body_with_changes(body: str) -> tuple[str, list[str]]:
-    """The cleaned text, and the names of the cleaning steps that changed it."""
-    changes = []
-    for name, step in CLEANING_STEPS:
-        cleaned = step(body)
-        if cleaned != body:
-            changes.append(name)
-        body = cleaned
-    return body, changes
-
-
-def clean_body(body: str) -> str:
-    """The cleaned text of a message's body (see clean_body_with_changes)."""
-    return clean_body_with_changes(body)[0]
-
-
-def message_text_with_changes(subject: str, body: str) -> tuple[str, list[str]]:
-    """What a model receives, and every change made to get it from the body.
-
-    The text is the cleaned body with contact details replaced, after the subject unless the subject is a reply's
-    'RE:' line. The subject matters: some students write the whole question there and leave the body empty.
-    """
-    cleaned, changes = clean_body_with_changes(body)
-    text = redact_contacts(cleaned)
-    if text != cleaned:
-        changes.append("contact details replaced")
-    subject, subject_changes = clean_body_with_changes(subject)
-    if subject and not subject.lower().startswith(("re:", "fwd:")):
-        changes += [change for change in subject_changes if change not in changes] + ["subject put first"]
-        text = f"Asunto: {subject}\n{text}".strip()
-    return text, changes
-
-
-def message_text(subject: str, body: str) -> str:
-    """What a model receives for a message (see message_text_with_changes)."""
-    return message_text_with_changes(subject, body)[0]
-
-
-def load_inbox(path: Path = INBOX_FILE) -> pd.DataFrame:
-    """The inbox as a table: one row per message, none dropped.
-
-    Besides the raw fields: `text`, what a model reads; `changes`, the cleaning steps that made it differ from the
-    body; `labelled`; and `duplicate_of`, for a message that repeats an earlier one, the message it repeats.
-    """
-    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    inbox = pd.DataFrame(rows)
-    inbox["received_at"] = inbox["received_at"].map(parse_received_at)
-    texts = [message_text_with_changes(subject, body) for subject, body in zip(inbox["subject"], inbox["body"])]
-    inbox["text"] = [text for text, _ in texts]
-    inbox["changes"] = [changes for _, changes in texts]
-    inbox["labelled"] = inbox["expected_articles"].notna()
-    inbox["duplicate_of"] = inbox["id"].map(duplicate_links(find_duplicates(inbox)))
-    return inbox
-
-
-def with_category_labels(inbox: pd.DataFrame, path: Path = CATEGORY_LABELS_FILE) -> pd.DataFrame:
-    """The inbox with each labelled message's category from the triage labels; the others get none."""
-    labels = pd.read_json(path, lines=True, dtype={"id": str, "category": str})
-    return inbox.merge(labels, on="id", how="left")
-
-
-def normalised_for_duplicates(text: str) -> str:
-    text = unicodedata.normalize("NFKD", text.lower())
-    text = "".join(char for char in text if not unicodedata.combining(char))
-    return re.sub(r"[^a-z0-9]+", " ", text).strip()
-
+# Messages sent twice
 
 def find_duplicates(inbox: pd.DataFrame, window_hours: float = 72, min_overlap: float = 0.8) -> pd.DataFrame:
     """Pairs of messages from the same sender, close in time, whose words mostly overlap.
@@ -180,6 +162,12 @@ def find_duplicates(inbox: pd.DataFrame, window_hours: float = 72, min_overlap: 
     return pd.DataFrame(pairs, columns=["first", "second", "hours_apart", "overlap", "exact"])
 
 
+def normalised_for_duplicates(text: str) -> str:
+    text = unicodedata.normalize("NFKD", text.lower())
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    return re.sub(r"[^a-z0-9]+", " ", text).strip()
+
+
 def duplicate_links(pairs: pd.DataFrame) -> dict[str, str]:
     """For each later message of a pair, the earliest message it repeats.
 
@@ -190,3 +178,21 @@ def duplicate_links(pairs: pd.DataFrame) -> dict[str, str]:
     for first, second in zip(pairs["first"], pairs["second"]):
         links.setdefault(second, links.get(first, first))
     return links
+
+
+# The categories
+
+def with_category_labels(inbox: pd.DataFrame, path: Path = CATEGORY_LABELS_FILE) -> pd.DataFrame:
+    """The inbox with each labelled message's category from the triage labels; the others get none."""
+    labels = pd.read_json(path, lines=True, dtype={"id": str, "category": str})
+    return inbox.merge(labels, on="id", how="left")
+
+
+def load_categories(path: Path = CATEGORIES_FILE) -> dict:
+    """The categories of messages in triage/categories.json, with their descriptions and rules."""
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def category_ids(path: Path = CATEGORIES_FILE) -> list[str]:
+    """The identifiers of the categories, in the file's order."""
+    return [category["id"] for category in load_categories(path)["categories"]]

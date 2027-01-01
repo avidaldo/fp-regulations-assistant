@@ -73,24 +73,7 @@ class BlockVersion:
     n_versions: int
 
 
-def parse_metadata(answer: dict) -> NormMetadata:
-    """The fields of the API's metadata answer that the table needs."""
-    data = answer["data"][0]
-    return NormMetadata(
-        norm_id=data["identificador"],
-        title=data["titulo"],
-        rank=data["rango"]["texto"],
-        official_number=data.get("numero_oficial", ""),
-        published=data["fecha_publicacion"],
-        in_force_from=data["fecha_vigencia"],
-        repealed=data["estatus_derogacion"] == "S",
-        annulled=data.get("estatus_anulacion") == "S",
-        expired=data["vigencia_agotada"] == "S",
-        updated=data["fecha_actualizacion"],
-        consolidation=data.get("estado_consolidacion", {}).get("texto", ""),
-        url=data["url_html_consolidada"],
-    )
-
+# Downloading a norm
 
 def make_client() -> httpx.Client:
     """The HTTP client for every download: it waits up to 60 seconds for an answer, and follows redirects.
@@ -99,20 +82,6 @@ def make_client() -> httpx.Client:
     `with make_client() as client:`, which closes it at the end, and pass it to the functions that download.
     """
     return httpx.Client(timeout=60, follow_redirects=True)
-
-
-def fetch_metadata(norm_id: str, client: httpx.Client) -> NormMetadata:
-    """The norm's metadata, fresh from the API."""
-    response = client.get(f"{API_ROOT}/{norm_id}/metadatos", headers={"Accept": "application/json"})
-    response.raise_for_status()
-    return parse_metadata(response.json())
-
-
-def fetch_text_xml(norm_id: str, client: httpx.Client) -> str:
-    """The norm's consolidated text, as the API's XML."""
-    response = client.get(f"{API_ROOT}/{norm_id}/texto", headers={"Accept": "application/xml"})
-    response.raise_for_status()
-    return response.text
 
 
 def download_norm(norm_id: str, raw_dir: Path, client: httpx.Client) -> tuple[NormMetadata, Path]:
@@ -134,21 +103,40 @@ def download_norm(norm_id: str, raw_dir: Path, client: httpx.Client) -> tuple[No
     return metadata, xml_path
 
 
-def clean_text(text: str) -> str:
-    """Collapse whitespace, including the non-breaking spaces the BOE uses after 'Artículo'."""
-    return re.sub(r"\s+", " ", text.replace("\xa0", " ")).strip()
+def fetch_metadata(norm_id: str, client: httpx.Client) -> NormMetadata:
+    """The norm's metadata, fresh from the API."""
+    response = client.get(f"{API_ROOT}/{norm_id}/metadatos", headers={"Accept": "application/json"})
+    response.raise_for_status()
+    return parse_metadata(response.json())
 
 
-def element_text(element: ET.Element) -> str:
-    """The text of an element and of everything inside it, cleaned."""
-    return clean_text("".join(element.itertext()))
+def parse_metadata(answer: dict) -> NormMetadata:
+    """The fields of the API's metadata answer that the table needs."""
+    data = answer["data"][0]
+    return NormMetadata(
+        norm_id=data["identificador"],
+        title=data["titulo"],
+        rank=data["rango"]["texto"],
+        official_number=data.get("numero_oficial", ""),
+        published=data["fecha_publicacion"],
+        in_force_from=data["fecha_vigencia"],
+        repealed=data["estatus_derogacion"] == "S",
+        annulled=data.get("estatus_anulacion") == "S",
+        expired=data["vigencia_agotada"] == "S",
+        updated=data["fecha_actualizacion"],
+        consolidation=data.get("estado_consolidacion", {}).get("texto", ""),
+        url=data["url_html_consolidada"],
+    )
 
 
-def split_heading(first_paragraph: str) -> tuple[str, str]:
-    """'Artículo 125. Convocatorias.' -> ('Artículo 125', 'Convocatorias'); a provision may have no title."""
-    heading, _, title = first_paragraph.partition(". ")
-    return heading.rstrip("."), title.rstrip(".")
+def fetch_text_xml(norm_id: str, client: httpx.Client) -> str:
+    """The norm's consolidated text, as the API's XML."""
+    response = client.get(f"{API_ROOT}/{norm_id}/texto", headers={"Accept": "application/xml"})
+    response.raise_for_status()
+    return response.text
 
+
+# Splitting its text into articles
 
 def parse_versions(xml_text: str, norm_id: str) -> list[BlockVersion]:
     """Every version of every rule block, in document order."""
@@ -180,10 +168,6 @@ def parse_versions(xml_text: str, norm_id: str) -> list[BlockVersion]:
     return versions
 
 
-def is_note(paragraph: ET.Element, inside_quote: bool) -> bool:
-    return paragraph.get("class") in NOTE_CLASSES or (inside_quote and element_text(paragraph).startswith(NOTE_PREFIXES))
-
-
 def split_notes(version: ET.Element) -> tuple[list[ET.Element], list[str]]:
     """The paragraphs of the rule, in order, and the texts of the BOE's notes.
 
@@ -211,6 +195,28 @@ def split_notes(version: ET.Element) -> tuple[list[ET.Element], list[str]]:
         notes.append("Texto destacado: " + " ".join(f"«{words}»" for words in marked))
     return body, notes
 
+
+def is_note(paragraph: ET.Element, inside_quote: bool) -> bool:
+    return paragraph.get("class") in NOTE_CLASSES or (inside_quote and element_text(paragraph).startswith(NOTE_PREFIXES))
+
+
+def split_heading(first_paragraph: str) -> tuple[str, str]:
+    """'Artículo 125. Convocatorias.' -> ('Artículo 125', 'Convocatorias'); a provision may have no title."""
+    heading, _, title = first_paragraph.partition(". ")
+    return heading.rstrip("."), title.rstrip(".")
+
+
+def element_text(element: ET.Element) -> str:
+    """The text of an element and of everything inside it, cleaned."""
+    return clean_text("".join(element.itertext()))
+
+
+def clean_text(text: str) -> str:
+    """Collapse whitespace, including the non-breaking spaces the BOE uses after 'Artículo'."""
+    return re.sub(r"\s+", " ", text.replace("\xa0", " ")).strip()
+
+
+# Reading a heading
 
 def provision_kind(heading: str) -> str:
     """'Artículo 125' -> 'article'; 'Disposición final primera' -> 'final provision'; any other -> 'other'."""

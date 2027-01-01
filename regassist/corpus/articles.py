@@ -9,10 +9,9 @@ from pathlib import Path
 import pandas as pd
 
 from regassist.corpus.boe import BlockVersion, NormMetadata, article_number, provision_kind
+from regassist.paths import DATA_DIR, REPOSITORY_ROOT
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 NORMS_FILE = REPOSITORY_ROOT / "norms.toml"
-DATA_DIR = REPOSITORY_ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"
 ARTICLES_FILE = DATA_DIR / "articles.parquet"
 
