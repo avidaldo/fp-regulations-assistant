@@ -2,7 +2,7 @@
 
 `inbox.jsonl` holds 360 synthetic messages that students of vocational training (FP) in Galicia might send to a teacher about the regulations, in Spanish and Galician, with a few in other languages. They were invented for this repository: no message comes from a real person, and the names and contact details in them are made up.
 
-The file imitates an export from a real mailbox, problems included.
+The file imitates an export from a real mailbox, problems included, with one field that no mailbox has: `expected_articles`, a label ([what the labels are for](#expected-output)).
 
 ## Fields
 
@@ -19,6 +19,10 @@ One JSON object per line:
 
 ## Expected output
 
-120 messages are labelled with the articles that answer them: what the assistant should find for each. In a message with two questions, they are the articles of the first one. `expected_articles` covers only the two state norms of the first version of the corpus, Ley Orgánica 3/2022 and Real Decreto 659/2023: a question answered only by a Galician norm, or by no norm at all, has an empty list.
+A real mailbox has no labels: the assistant receives only the message. The labels of 120 messages imitate what a school would do before using the assistant: take past messages and write down the right answer to each. They don't train the model. They are the answer key that the assistant's output is compared with, to know how often it is right.
+
+People make mistakes when they label, and some of these labels are wrong. If one looks wrong, note it with your reason and go on, and check the labels before trusting a number computed on them.
+
+Here, the label of a message is the list of articles that answer it: what the assistant should find. The same 120 messages have a second label, their category, in [`triage/`](../triage/README.md). In a message with two questions, the articles are those of the first one. `expected_articles` covers only the two state norms of the first version of the corpus, Ley Orgánica 3/2022 and Real Decreto 659/2023: a question answered only by a Galician norm, or by no norm at all, has an empty list.
 
 An article is identified by the norm's BOE identifier and the identifier the BOE consolidated-legislation API gives the block: `BOE-A-2023-16889/a1-37` is article 125 of Real Decreto 659/2023. Block identifiers are not article numbers.
