@@ -4,4 +4,7 @@ pandas>=3.0
 pyarrow>=20
 pytest>=9.0
 jupyter
+openai
+pydantic-settings
+pydantic
 
