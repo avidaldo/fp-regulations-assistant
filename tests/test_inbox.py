@@ -58,8 +58,8 @@ def test_category_labels_join_only_the_labelled_messages(tmp_path):
     labels.write_text('{"id": "m0002", "category": "sittings"}\n', encoding="utf-8")
     inbox = pd.DataFrame({"id": ["m0001", "m0002"], "text": ["Gracias", "¿Cuántas convocatorias hay?"]})
     joined = with_category_labels(inbox, labels)
-    assert joined["category"].isna().tolist() == [True, False]
-    assert joined.loc[1, "category"] == "sittings"
+    assert joined["expected_category"].isna().tolist() == [True, False]
+    assert joined.loc[1, "expected_category"] == "sittings"
 
 
 def test_every_change_made_to_a_message_is_recorded():

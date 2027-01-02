@@ -35,7 +35,7 @@ All of this is given ([Getting started](README.md#getting-started)):
 - **The table of articles:** `load_articles()`, in `regassist/corpus/articles.py`. A row is one wording of one article, so an article can have several. This step needs its norm (`norm`), its `number`, its `text`, and whether it was in force on the day you built the table (`in_force`).
 - **The inbox:** `load_inbox()`, in `regassist/inbox.py`. The model reads the column `text`.
 - **The categories:** eight, with rules for the doubtful messages, in [`triage/`](triage/README.md).
-- **The labels of 120 messages:** the right articles (`expected_articles`) and, with `with_category_labels(load_inbox())`, the right category. They are for checking the model's answers: never give them to it. Some are wrong: if one looks wrong, note why and go on.
+- **The labels of 120 messages:** the right articles (`expected_articles`) and, with `with_category_labels(load_inbox())`, the right category (`expected_category`). They are for checking the model's answers: never give them to it ([what the labels are for](inbox/README.md#expected-output)).
 
 ### Build
 
@@ -53,7 +53,7 @@ Write a notebook, `01_the_reader.ipynb`, and code in `regassist/`, the project's
 - [ ] The mock, a local model and a hosted one run the same code, and only the settings file changes. No key is committed.
 - [ ] Every answer is validated. An invalid answer, or none, gives a status that says so: never a crash, and never a lost message.
 - [ ] `pytest` passes without a model and without the network.
-- [ ] The notebook says, message by message, where each model is wrong. Where a model and a label disagree, you read the message: the label can be the one that is wrong.
+- [ ] The notebook says, message by message, where each model is wrong, and why: you read the message next to the description of the category that it should have.
 
 ### Pull request (voluntary, for feedback)
 
@@ -119,7 +119,7 @@ Write a notebook, `03_keyword_search.ipynb`, and code in `regassist/`. The work 
 
 1. **The rows.** Describe the rows that the search will look in: how many per norm and per status, and the date on which it was decided what is in force.
 2. **An article that changes.** Show every wording of article 27 of RD 659/2023, on evaluation in the blended and virtual modalities, with its dates. Compute from the dates which one applies on a day before 2 January 2027 and which from that day on: `in_force` only says what applied on the day the table was built.
-3. **The labels.** Check that every article that a labelled message expects is in the table and in force, and report any that isn't, with the messages that expect it. Two pandas tools help: [`explode`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.explode.html), for a column that holds lists, and [`merge`](https://pandas.pydata.org/docs/user_guide/merging.html), for joining two tables on a column.
+3. **The expected articles.** You will measure the search on them, and it can only find what the table holds. So check first that every article that a labelled message expects is in the table and in force, and report any that isn't, with the messages that expect it. Two pandas tools help: [`explode`](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.explode.html), for a column that holds lists, and [`merge`](https://pandas.pydata.org/docs/user_guide/merging.html), for joining two tables on a column.
 4. **The search.** Write a function: a question in; the best-scoring articles out, with their scores, over the rows you decided on ([keyword search](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/keyword_search.ipynb)). Start from [`helpdesk/search.py`](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/helpdesk/search.py) and its tests, [`tests/test_search.py`](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/tests/test_search.py).
 5. **The measurement.** Take the labelled messages whose list of expected articles isn't empty, and measure how often at least one expected article is among the first five results: the hit rate at 5 ([measuring the search](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/keyword_search.ipynb#measuring-the-search)). Then read the failures: messages whose expected article doesn't come up, and articles that come up with a high score but don't answer the question ([a high score is not an answer](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/keyword_search.ipynb#a-high-score-is-not-an-answer)).
 6. **Two decisions.** Write down which rows a search for answers should look in, and what the assistant should do about an article whose wording changes on a known date.
@@ -151,7 +151,7 @@ The reader and the search also meet here: with its fields, the reader returns th
 ### You start from
 
 - **The reader** of step 1 and **the keyword search** of step 3: yours, or the solutions once they are published.
-- **The 120 labelled messages,** with their expected articles and their categories: `with_category_labels(load_inbox())`.
+- **The 120 labelled messages,** with their expected articles and their expected category: `with_category_labels(load_inbox())`.
 
 ### Build
 
@@ -160,8 +160,8 @@ Write a notebook, `04_measuring_the_reader.ipynb`, and code in `regassist/`. The
 1. **The candidates.** With its fields, the reader returns the first five articles that the search finds ([the reader and the search, together](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/keyword_search.ipynb#the-reader-and-the-search-together)). Decide what the search reads, the whole message or the question that the model wrote ([the two compared, in the shop's inbox](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/keyword_search.ipynb#searching-with-the-readers-summary)), and what it reads when the model gives no valid answer. Say why.
 2. **The runs.** Run the reader over the labelled messages with the mock model, at least one local model and at least one hosted model, and save every result in `results/`. Start from [`run_reader.py`](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/run_reader.py), and plan the runs as in step 2.
    - **You can use saved runs instead of making your own.** The solutions of steps 1 and 2, once they are published, bring three in `results/`, over all 360 messages: the mock, a small local model and a hosted one. Keep the labelled messages, and find the candidates with the search, which needs no model. The times in those files depend on the computer and the connection that made each run: say so next to your numbers.
-3. **The labels.** Check them before you report any number computed on them: labels are data too, and they can be wrong ([reading the disagreements](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/measuring_an_llm_component.ipynb#reading-the-disagreements)).
-4. **The numbers.** From the saved results, compute for each model how often its output is invalid; how often the category is right, and which categories it confuses; how often an expected article is among the candidates; and the time and the cost per message ([measuring an LLM component](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/measuring_an_llm_component.ipynb), [comparing runs](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/comparing_runs.ipynb)). Start from [`helpdesk/evaluation.py`](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/helpdesk/evaluation.py).
+3. **The numbers.** From the saved results, compute for each model how often its output is invalid; how often the category is right, and which categories it confuses; how often an expected article is among the candidates; and the time and the cost per message ([measuring an LLM component](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/measuring_an_llm_component.ipynb), [comparing runs](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/comparing_runs.ipynb)). Start from [`helpdesk/evaluation.py`](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/helpdesk/evaluation.py).
+4. **The disagreements.** A percentage says how often a model is wrong, not why. Read at least the messages that two or more models get wrong, next to the descriptions and the rules of the categories, and group the mistakes by cause: the cause says what to change ([reading the disagreements](https://github.com/avidaldo/ai/blob/main/pia/llm-apps/measuring_an_llm_component.ipynb#reading-the-disagreements)). In the course's example, four labels are wrong on purpose; here the known errors [are corrected](triage/README.md#corrected-labels).
 
 ### Done when
 
@@ -169,7 +169,8 @@ Write a notebook, `04_measuring_the_reader.ipynb`, and code in `regassist/`. The
 - [ ] Every run, yours or given, is in `results/` (one file per run, with the model and the date), and the notebook computes every number from those files.
 - [ ] For each model: the invalid-output rate, the category accuracy with a confusion matrix, the hit rate at 5 of the expected articles among the candidates, and the time per message.
 - [ ] The cost per message is computed from the tokens and the time each run used, with its assumptions written down, for the local and for the hosted model.
-- [ ] The notebook says which messages each number covers, and what you checked before trusting the labels.
+- [ ] The notebook says which messages each number covers.
+- [ ] The messages that two or more models get wrong are read, and the mistakes grouped by cause.
 
 ### Pull request (voluntary, for feedback)
 

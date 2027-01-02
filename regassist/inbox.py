@@ -183,9 +183,12 @@ def duplicate_links(pairs: pd.DataFrame) -> dict[str, str]:
 # The categories
 
 def with_category_labels(inbox: pd.DataFrame, path: Path = CATEGORY_LABELS_FILE) -> pd.DataFrame:
-    """The inbox with each labelled message's category from the triage labels; the others get none."""
+    """The inbox with the right category of each labelled message, in `expected_category`; the others get none.
+
+    Like `expected_articles`, it is for checking a model's answers, and never part of what the model receives.
+    """
     labels = pd.read_json(path, lines=True, dtype={"id": str, "category": str})
-    return inbox.merge(labels, on="id", how="left")
+    return inbox.merge(labels.rename(columns={"category": "expected_category"}), on="id", how="left")
 
 
 def load_categories(path: Path = CATEGORIES_FILE) -> dict:
